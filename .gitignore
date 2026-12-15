@@ -1,0 +1,46 @@
+# Unity: generated data and local editor state
+/[Ll]ibrary/
+/[Tt]emp/
+/[Ll]ogs/
+/[Oo]bj/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/.utmp/
+/[Cc]rash[Rr]eports/
+/sysinfo.txt
+
+# Builds and distribution archives
+/[Bb]uild*/
+*.unitypackage
+*.apk
+*.aab
+*.zip
+*.tar.gz
+
+# IDE and generated solution files
+/.vs/
+/.idea/
+/.vscode/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
+*.pidb
+*.booproj
+*.opendb
+*.VC.db
+
+# OS metadata and temporary office files
+.DS_Store
+Thumbs.db
+~$*
+.~lock.*#
+
+# Local tooling and coursework documents
+/opencode.json
+/docs/dt_*.txt
+/docs/*.docx
