@@ -39,7 +39,7 @@ namespace Workshop
             tool.rotation = Quaternion.identity;
 
             // Начало локальных координат каждой губки лежит на внутренней поверхности её накладки.
-            float gap = Mathf.Lerp(.4f, .31f, closure);
+            float gap = Mathf.Lerp(Line.BlankRadius + .075f, Line.BlankRadius, closure);
             leftJaw.localPosition = Vector3.left * gap;
             rightJaw.localPosition = Vector3.right * gap;
         }

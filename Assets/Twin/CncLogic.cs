@@ -56,7 +56,7 @@ namespace Workshop
             // В цикле каретка подводит инструмент к центру детали, затем отходит перед выгрузкой.
             float approach = Ramp(t,7.55f,8.35f)-Ramp(t,11.3f,12);
             float cut = Ramp(t,8.35f,8.95f)-Ramp(t,10.7f,11.3f);
-            var parked = new Vector3(x*1.3f,1.9f+z*.34f,.93f);
+            var parked = new Vector3(x*1.3f,1.9f+z*.34f,1.06f);
             float height = Mathf.Lerp(1.1f,.21f/(TableRotation*Vector3.up).y,cut);
             CarriagePosition = Vector3.Lerp(parked,TablePosition+Vector3.up*height,approach);
             PartRotation = Quaternion.Euler(pitch,turn*Ramp(t,6.8f,7.6f),0);

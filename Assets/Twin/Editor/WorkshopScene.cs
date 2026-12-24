@@ -45,7 +45,7 @@ namespace Workshop
             if(!CncFeed.TryParse(feed.snapshot.text,out var machine)) throw new System.FormatException("Snapshot");
             var line=root.gameObject.AddComponent<Line>();
             line.feed=feed;
-            Hall.Build(root);
+            Hall.Build(root,line);
             Mill.Build(root,line);
             var arms=Group(root,"03 · Манипуляторы",Vector3.zero);
             line.loader=ArmBuilder.Build(arms,-1);
@@ -53,7 +53,7 @@ namespace Workshop
             var transport=Group(root,"04 · Транспорт",Vector3.zero);
             line.inRolls=TransportBuilder.Conveyor(transport,-1).Find("Rollers");
             line.outRolls=TransportBuilder.Conveyor(transport,1).Find("Rollers");
-            line.cart=TransportBuilder.Cart(transport);
+            line.cart=TransportBuilder.Cart(transport,line);
             Mill.Parts(root,line);
             line.Draw(machine);
             var observer=camera.gameObject.AddComponent<Observer>();

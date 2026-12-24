@@ -45,8 +45,8 @@ namespace Workshop
             CloseUp = value;
             int view = CameraView;
             zoom = 1;
-            yaw = view switch { 0 => -21, 1 or 4 => -12, 2 => 19, _ => 0 };
-            pitch = view switch { 0 => 32, 1 => 16, 2 => 25, 4 => 20, _ => 2 };
+            yaw = view switch { 0 => -21, 1 or 4 => -12, 2 => -28, _ => 0 };
+            pitch = view switch { 0 => 32, 1 => 16, 2 => 31, 4 => 20, _ => 2 };
             eye = new Vector3(0,1.67f,-5.35f);
             Frame();
         }

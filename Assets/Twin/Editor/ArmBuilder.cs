@@ -32,7 +32,7 @@ namespace Workshop
         /// <summary>Поворачивает цилиндр вдоль локальной оси X для построения поперечных осей и крышек шарнира.</summary>
         static void Axle(Transform parent, string name, Vector3 p, float diameter, float width, string material)
         {
-            Cyl(parent, name, p, diameter, width, material).localRotation = Quaternion.Euler(0, 0, 90);
+            CylinderByDiameter(parent, name, p, diameter, width, material).localRotation = Quaternion.Euler(0, 0, 90);
         }
 
         /// <summary>Создаёт корпус шарнира, с обеих сторон ставит крышки редуктора и распределяет крепёж по окружности.</summary>
@@ -61,18 +61,18 @@ namespace Workshop
         /// <summary>Крепит фундамент к неподвижному основанию, а опоры плеча — к поворотной платформе.</summary>
         static void Pedestal(Transform root, Transform turret)
         {
-            Cyl(root, "Foundation", Vector3.up * .05f, 1.04f, .1f, "Coal");
-            Cyl(root, "Mounting flange", Vector3.up * .12f, 1f, .055f, "Iron");
+            CylinderByDiameter(root, "Foundation", Vector3.up * .05f, 1.04f, .1f, "Coal");
+            CylinderByDiameter(root, "Mounting flange", Vector3.up * .12f, 1f, .055f, "Iron");
             for (int i = 0; i < 8; i++)
             {
                 var p = Quaternion.Euler(0, i * 45f, 0) * new Vector3(0, .166f, .446f);
-                Cyl(root, "Anchor", p, .056f, .04f, "Steel");
+                CylinderByDiameter(root, "Anchor", p, .056f, .04f, "Steel");
             }
-            Cyl(root, "Plinth", Vector3.up * .247f, .79f, .21f, "Orange");
-            Cyl(root, "Index band", Vector3.up * .326f, .796f, .051f, "White");
-            Cyl(root, "Ring gear", Vector3.up * .403f, .756f, .102f, "Coal");
-            Cyl(root, "Bearing race", Vector3.up * .413f, .766f, .021f, "Steel");
-            Cyl(turret, "Turntable", Vector3.up * .511f, .838f, .115f, "Orange");
+            CylinderByDiameter(root, "Plinth", Vector3.up * .247f, .79f, .21f, "Orange");
+            CylinderByDiameter(root, "Index band", Vector3.up * .326f, .796f, .051f, "White");
+            CylinderByDiameter(root, "Ring gear", Vector3.up * .403f, .756f, .102f, "Coal");
+            CylinderByDiameter(root, "Bearing race", Vector3.up * .413f, .766f, .021f, "Steel");
+            CylinderByDiameter(turret, "Turntable", Vector3.up * .511f, .838f, .115f, "Orange");
             Box(turret, "Saddle", new(0, .713f, 0), new(.694f, .365f, .506f), "Orange", .075f);
             for (int s = -1; s <= 1; s += 2)
             {
@@ -102,10 +102,10 @@ namespace Workshop
 
             // Наружный двигатель и приводной вал на тыльной стороне корпуса плеча.
             Box(upper, "Drive cradle", new(0, .766f, -.232f), new(.236f, .599f, .15f), "Orange", .055f);
-            Cyl(upper, "Motor", new(0, .736f, -.303f), .205f, .55f, "Coal");
-            Cyl(upper, "End bell", new(0, .476f, -.303f), .22f, .092f, "Iron");
-            Cyl(upper, "Gland", new(0, 1.013f, -.303f), .214f, .075f, "Iron");
-            Cyl(upper, "Drive shaft", new(0, 1.222f, -.303f), .102f, .346f, "Steel");
+            CylinderByDiameter(upper, "Motor", new(0, .736f, -.303f), .205f, .55f, "Coal");
+            CylinderByDiameter(upper, "End bell", new(0, .476f, -.303f), .22f, .092f, "Iron");
+            CylinderByDiameter(upper, "Gland", new(0, 1.013f, -.303f), .214f, .075f, "Iron");
+            CylinderByDiameter(upper, "Drive shaft", new(0, 1.222f, -.303f), .102f, .346f, "Steel");
             Box(upper, "Transmission", new(0, 1.426f, -.217f), new(.258f, .206f, .316f), "Orange", .058f);
         }
 
@@ -115,11 +115,11 @@ namespace Workshop
             Joint(forearm, .518f, .508f, 6);
             Box(forearm, "Reach casting", new(0, .568f, 0), new(.264f, .867f, .331f), "Orange", .068f);
             Box(forearm, "Cable bed", new(0, .554f, -.161f), new(.178f, .619f, .069f), "Iron", .031f);
-            Cyl(forearm, "Roll motor", Vector3.up * .962f, .315f, .26f, "Orange");
-            Cyl(forearm, "Brake", Vector3.up * 1.116f, .296f, .072f, "Coal");
-            Cyl(forearm, "Coupling", Vector3.up * 1.158f, .274f, .038f, "Steel");
-            Cyl(forearm, "Wrist sleeve", Vector3.up * 1.284f, .264f, .223f, "White");
-            Cyl(forearm, "Wrist seam", Vector3.up * 1.356f, .268f, .021f, "Coal");
+            CylinderByDiameter(forearm, "Roll motor", Vector3.up * .962f, .315f, .26f, "Orange");
+            CylinderByDiameter(forearm, "Brake", Vector3.up * 1.116f, .296f, .072f, "Coal");
+            CylinderByDiameter(forearm, "Coupling", Vector3.up * 1.158f, .274f, .038f, "Steel");
+            CylinderByDiameter(forearm, "Wrist sleeve", Vector3.up * 1.284f, .264f, .223f, "White");
+            CylinderByDiameter(forearm, "Wrist seam", Vector3.up * 1.356f, .268f, .021f, "Coal");
             Box(forearm, "Wrist fork", new(0, 1.461f, 0), new(.283f, .218f, .247f), "Orange", .047f);
 
             // Петлю кабельного жгута прокладываем снаружи сгиба, чтобы она не задевала вилку локтевого шарнира.
@@ -134,7 +134,7 @@ namespace Workshop
             {
                 Vector3 delta = path[i] - path[i - 1];
                 bool end = i == 1 || i == path.Length - 1;
-                Cyl(cable, end ? "Ferrule" : "Hose", (path[i] + path[i - 1]) * .5f,
+                CylinderByDiameter(cable, end ? "Ferrule" : "Hose", (path[i] + path[i - 1]) * .5f,
                     end ? .084f : .062f, delta.magnitude + .022f, end ? "Iron" : "Coal")
                     .localRotation = Quaternion.FromToRotation(Vector3.up, delta);
             }
@@ -145,16 +145,17 @@ namespace Workshop
         static void Gripper(Transform wrist, Transform tool)
         {
             Joint(wrist, .343f, .302f, 4);
-            Cyl(wrist, "Pitch knuckle", Vector3.down * .15f, .225f, .099f, "Orange");
-            Cyl(wrist, "Rotary union", Vector3.down * .209f, .247f, .059f, "Coal");
-            Cyl(tool, "Tool flange", Vector3.up * .369f, .267f, .039f, "Steel");
-            Cyl(tool, "Quick release", Vector3.up * .343f, .234f, .03f, "Teal");
-            Box(tool, "Pneumatic slide", new(0, .269f, 0), new(.937f, .136f, .231f), "White", .034f);
+            CylinderByDiameter(wrist, "Pitch knuckle", Vector3.down * .15f, .225f, .099f, "Orange");
+            CylinderByDiameter(wrist, "Rotary union", Vector3.down * .209f, .247f, .059f, "Coal");
+            CylinderByDiameter(tool, "Tool flange", Vector3.up * .369f, .267f, .039f, "Steel");
+            CylinderByDiameter(tool, "Quick release", Vector3.up * .343f, .234f, .03f, "Teal");
+            float span = 2 * (Line.BlankRadius + .16f);
+            Box(tool, "Pneumatic slide", new(0, .269f, 0), new(span, .136f, .231f), "White", .034f);
             Box(tool, "Valve block", new(0, .283f, 0), new(.312f, .16f, .248f), "Coal", .024f);
-            Box(tool, "Linear guide", new(0, .197f, 0), new(.91f, .038f, .158f), "Iron", .009f);
+            Box(tool, "Linear guide", new(0, .197f, 0), new(span-.02f, .038f, .158f), "Iron", .009f);
             for (int s = -1; s <= 1; s += 2)
             {
-                Box(tool, "End stop", new(s * .458f, .27f, 0), new(.051f, .136f, .23f), "Coal", .013f);
+                Box(tool, "End stop", new(s * (span/2-.01f), .27f, 0), new(.051f, .136f, .23f), "Coal", .013f);
                 Box(tool, "Sensor", new(0, .277f, s * .125f), new(.131f, .025f, .008f), "Mint", .003f);
             }
         }

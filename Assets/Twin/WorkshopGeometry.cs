@@ -18,12 +18,14 @@ namespace Workshop
             {
                 line.cart, line.table, line.carriage, line.spindle, line.ram,
                 line.signal.transform, line.limit.transform, line.part,
-                line.billet.transform, line.flange.transform
+                line.billet.transform, line.flange.transform, line.bridge, line.pusher
             };
             foreach(Transform section in line.transform) roots.Add(section);
             foreach(Transform blank in line.queue) roots.Add(blank);
             foreach(Transform roller in line.inRolls) roots.Add(roller);
             foreach(Transform roller in line.outRolls) roots.Add(roller);
+            if (line.dockRolls)
+                foreach(Transform roller in line.dockRolls) roots.Add(roller);
             foreach(var arm in new[] {line.loader, line.unloader})
             {
                 roots.Add(arm.turret);

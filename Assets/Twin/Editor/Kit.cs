@@ -69,6 +69,10 @@ namespace Workshop
         public static Transform Cyl(Transform parent, string name, Vector3 localPosition, float diameter, float height, string material)
             => Shape(Group(parent, name, localPosition), cylinder, new Vector3(diameter, height / 2, diameter), material);
 
+        /// <summary>Создаёт цилиндр с точным диаметром в метрах для колёс и роликов, касающихся опорной поверхности.</summary>
+        public static Transform CylinderByDiameter(Transform parent, string name, Vector3 position, float diameter, float height, string material)
+            => Cyl(parent, name, position, diameter / cylinder.bounds.size.x, height, material);
+
         /// <summary>Строит прямоугольную деталь. Для одинаковых размеров и радиуса скругления повторно использует сетку из библиотеки.</summary>
         public static Transform Box(Transform parent, string name, Vector3 localPosition, Vector3 size, string material, float bevel = .02f)
         {

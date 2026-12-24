@@ -45,7 +45,7 @@ namespace Workshop
             line.limit=Cyl(stack,"Предел осей",new(0,.418f,0),.167f,.135f,"Alert").GetComponent<Renderer>();
             line.green=Finish("Mint"); line.amber=Finish("Alert"); line.red=Finish("Stop"); line.off=Finish("Iron");
 
-            var panel=Group(m,"Пульт",new(1.3f,1.73f,.52f));
+            var panel=Group(m,"Пульт",new(1.52f,1.73f,.52f));
             panel.localRotation=Quaternion.Euler(0,-12,0);
             Box(panel,"Корпус",Vector3.zero,new(.52f,.96f,.225f),"Coal",.04f);
             Box(panel,"Дисплей",new(0,.178f,-.119f),new(.441f,.489f,.021f),"Blue");
@@ -109,7 +109,7 @@ namespace Workshop
         static void Blank(Transform parent)
         {
             Cyl(parent,"Заготовка",new(0,.105f,0),.62f,.21f,"Steel");
-            Cyl(parent,"Припуск",new(0,.108f,0),.625f,.098f,"Blue");
+            CylinderByDiameter(parent,"Припуск",new(0,.108f,0),2*Line.BlankRadius,.098f,"Blue");
             Cyl(parent,"Торец",new(0,.211f,0),.565f,.003f,"Iron");
         }
     }

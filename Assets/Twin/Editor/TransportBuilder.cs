@@ -7,7 +7,7 @@ namespace Workshop
     public static class TransportBuilder
     {
         /// <summary>Собирает корпус, колёса и грузовую площадку AGV. Возвращает корневой объект для перемещения всей тележки.</summary>
-        public static Transform Cart(Transform parent)
+        public static Transform Cart(Transform parent, Line line)
         {
             var cart = Group(parent, "AGV", Vector3.zero);
             cart.position = Vector3.zero;
@@ -45,8 +45,9 @@ namespace Workshop
             }
 
             for (int i = -6; i <= 6; i++)
-                Cyl(cart, "Transfer roller", new Vector3(0, .8f, i * .09f), .08f, .984f, "Steel")
+                CylinderByDiameter(cart, "Transfer roller", new Vector3(0, .8f, i * .09f), .08f, .984f, "Steel")
                     .localRotation = Quaternion.Euler(0, 0, -90);
+            line.pusher = Pusher(cart);
             return cart;
         }
 
@@ -56,7 +57,8 @@ namespace Workshop
         public static Transform Conveyor(Transform parent, int side)
         {
             float start = side < 0 ? -.42f : -2.45f;
-            float end = side < 0 ? 3.45f : .42f;
+            // При старте на входе лежат рабочая заготовка и две следующие за ней.
+            float end = side < 0 ? 3*Line.FeedPitch + Line.BlankRadius + .065f : .42f;
             float length = end - start;
             var frame = Group(parent, side < 0 ? "Left conveyor" : "Right conveyor",
                 new Vector3(side * 3.82f, 0, (start + end) * .5f));
@@ -66,7 +68,7 @@ namespace Workshop
             for (int i = 0; i < count; i++)
             {
                 float z = (i + .5f) * pitch - length * .5f;
-                var roller = Cyl(rollers, $"Roller {i:00}", new Vector3(0, .786f, z), .108f, .906f, "Steel");
+                var roller = CylinderByDiameter(rollers, $"Roller {i:00}", new Vector3(0, .786f, z), .108f, .906f, "Steel");
                 roller.localRotation = Quaternion.Euler(0, 0, -90);
                 // Компенсируем масштаб цилиндра, чтобы размеры меток задавались в метрах.
                 var marks = Group(roller, "Index marks", Vector3.zero);
@@ -123,20 +125,34 @@ namespace Workshop
             return frame;
         }
 
+        /// <summary>Собирает боковые направляющие AGV и подвижную траверсу с упором на уровне обода фланца.</summary>
+        static Transform Pusher(Transform cart)
+        {
+            var slide = Group(cart, "Толкатель", Vector3.zero);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                float z = s * .61f;
+                Box(cart, "Направляющая", new(0,.72f,z), new(1.42f,.11f,.07f), "Iron", .009f);
+                Box(cart, "Рельс", new(0,.783f,z), new(1.4f,.016f,.042f), "Steel", 0);
+                Box(slide, "Ползун", new(.669f,.85f,z), new(.08f,.118f,.082f), "Teal", .009f);
+            }
+            Box(slide, "Траверса", new(.666f,.925f,0), new(.068f,.114f,1.33f), "Orange", .012f);
+            Box(slide, "Упор", new(.6275f,.91f,0), new(.009f,.102f,.388f), "Coal", 0);
+            for (int i = -2; i <= 2; i++)
+                Box(slide, "Метка", new(.666f,.983f,i*.21f), new(.065f,.002f,.071f), "Coal", 0);
+            return slide;
+        }
+
         /// <summary>Размещает колесо на борту тележки так, чтобы нижняя точка шины касалась поверхности стыковочной площадки.</summary>
         static void Wheel(Transform flank, float x)
         {
             const float tyreRadius = .137f;
             float axleY = Hall.DockSurface + tyreRadius;
 
-            // Строит соосную часть колеса и пересчитывает её диаметр в масштаб исходной сетки.
+            // Размещает соосную часть колеса на высоте оси.
             void Disc(string name, float z, float diameter, float width, string material)
-            {
-                var part = Cyl(flank, name, new Vector3(x, axleY, z), diameter, width, material);
-                float scale = diameter / part.GetComponent<MeshFilter>().sharedMesh.bounds.size.x;
-                part.localScale = new Vector3(scale, part.localScale.y, scale);
-                part.localRotation = Quaternion.Euler(90, 0, 0);
-            }
+                => CylinderByDiameter(flank, name, new Vector3(x, axleY, z), diameter, width, material)
+                    .localRotation = Quaternion.Euler(90, 0, 0);
 
             Disc("Tyre", -.49f, 2 * tyreRadius, .152f, "Coal");
             Disc("Rim", -.568f, .174f, .016f, "Steel");

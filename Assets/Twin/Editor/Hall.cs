@@ -11,7 +11,7 @@ namespace Workshop
         static Transform room;
 
         /// <summary>Размещает элементы здания, обозначает рабочую зону и маршрут тележки, расставляет мебель и складские объекты.</summary>
-        public static void Build(Transform parent)
+        public static void Build(Transform parent, Line line)
         {
             room = Group(parent, "01 · Цех", Vector3.zero);
             Panel("Промышленный пол", 0,-.1f,0, 40,.2f,36, "Floor");
@@ -72,14 +72,54 @@ namespace Workshop
             Rack(-6.48f,2.96f);
             Rack(6.34f,3.23f);
             for(int i=0;i<2;i++) Cabinet(2.62f+i*.92f,3.46f);
-            for(int i=0;i<2;i++) Cabinet(-2.87f+i*.88f,3.92f);
+            for(int i=0;i<2;i++) Cabinet(-2.66f+i*.88f,3.92f);
             Rail(-5.1f,.94f,3.2f);
             Rail(5.1f,-.2f,3.82f);
             Crate(-6.27f,.01f,-.03f);
             Crate(6.46f,.01f,-.9f);
             Crate(6.46f,.01f,.51f);
             Crate(6.46f,1.05f,.51f);
-            Dock();
+            Dock(room,line);
+        }
+
+        /// <summary>Строит приёмную секцию склада с открытым порталом, телескопическим мостиком и приводными роликами.</summary>
+        public static void Dock(Transform parent, Line line)
+        {
+            var dock = Group(parent,"Склад готовых деталей",new Vector3(-5.64f,0,-3.1f));
+            Box(dock,"Корпус",new(-.06f,.36f,0),new(2.11f,.7f,1.46f),"Blue",.05f);
+            Box(dock,"Ложе рольганга",new(-.06f,.722f,0),new(2.11f,.024f,1.46f),"Coal",0);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Box(dock,"Балка привода",new(-.06f,.783f,s*.694f),new(2.11f,.122f,.078f),"Iron",.008f);
+                Box(dock,"Борт",new(-.06f,.862f,s*.694f),new(2.11f,.036f,.078f),"Yellow",.006f);
+                Box(dock,"Стенка кожуха",new(-.37f,1.226f,s*.694f),new(1.47f,.692f,.078f),"White",.014f);
+                Box(dock,"Стойка портала",new(.369f,1.1f,s*.694f),new(.042f,.44f,.084f),"Teal",.006f);
+            }
+            Box(dock,"Задняя стенка",new(-1.07f,1.21f,0),new(.07f,.72f,1.32f),"Coal",0);
+            Box(dock,"Крыша",new(-.37f,1.586f,0),new(1.48f,.05f,1.47f),"White",.012f);
+            Box(dock,"Перемычка",new(.331f,1.436f,0),new(.068f,.268f,1.32f),"White",.014f);
+            Box(dock,"Статус",new(.37f,1.418f,0),new(.016f,.042f,.85f),"Mint",.005f);
+            Label(dock,"СКЛАД",new(-.37f,1.25f,-.736f),.153f,"20374B");
+
+            // Корень у кромки склада: при изменении длины растёт только вылет в сторону AGV.
+            line.bridge = Group(dock,"Выдвижной мостик",new(.995f,.84f,0));
+            Box(line.bridge,"Настил",new(.165f,-.012f,0),new(.33f,.024f,1.08f),"Steel",0);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Box(line.bridge,"Кромка",new(.165f,-.012f,s*.555f),new(.33f,.024f,.03f),"Yellow",0);
+                Box(line.bridge,"Полоса скольжения",new(.165f,-.001f,s*.33f),new(.33f,.0025f,.046f),"Teal",0);
+            }
+
+            line.dockRolls = Group(dock,"Приёмные ролики",Vector3.zero);
+            const float radius = Line.DockRollRadius;
+            for (int i = 0; i < 19; i++)
+            {
+                var axis = Group(line.dockRolls,$"Ось {i:00}",new(.94f-i*.106f,.84f-radius,0));
+                CylinderByDiameter(axis,"Вал",Vector3.zero,2*radius,1.31f,"Steel")
+                    .localRotation = Quaternion.Euler(90,0,0);
+                for (int s = -1; s <= 1; s += 2)
+                    Box(axis,"Метка вращения",new(0,radius-.001f,s*.61f),new(.014f,.0025f,.068f),"Teal",0);
+            }
         }
 
         /// <summary>Добавляет в группу цеха прямоугольную деталь без скругления по координатам центра и трём размерам.</summary>
@@ -141,18 +181,6 @@ namespace Workshop
             for(int s=-1;s<=1;s+=2)
                 Panel("Лента",x+.42f*s,y+.56f,z,.047f,.92f,1.16f,"Iron");
             Panel("Маркировка",x+.07f,y+.69f,z-.58f,.38f,.23f,.016f,"White");
-        }
-
-        /// <summary>Создаёт приёмный стол и кожух склада в конце маршрута тележки с готовыми фланцами.</summary>
-        static void Dock()
-        {
-            var dock=Group(room,"Склад готовых деталей",new Vector3(-5.64f,0,-3.1f));
-            Box(dock,"Корпус",new Vector3(0,.41f,0),new Vector3(1.95f,.8f,1.24f),"Blue",.07f);
-            Box(dock,"Приёмный стол",new Vector3(0,.81f,0),new Vector3(1.99f,.06f,1.29f),"Steel");
-            Box(dock,"Кожух",new Vector3(-.43f,1.29f,0),new Vector3(1.17f,.99f,1.33f),"White",.065f);
-            Box(dock,"Вход",new Vector3(.161f,1.1f,0),new Vector3(.023f,.52f,1.06f),"Coal");
-            Box(dock,"Статус",new Vector3(-.43f,1.57f,-.67f),new Vector3(.83f,.045f,.02f),"Mint");
-            Label(dock,"СКЛАД",new Vector3(-.43f,1.28f,-.672f),.153f,"20374B");
         }
     }
 }
