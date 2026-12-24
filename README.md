@@ -4,7 +4,7 @@
 
 ![Общий вид производственного участка](docs/Workshop.png)
 
-[Подготовка к защите](docs/Defense.md) · [Проекция показаний станка](docs/Projection.png) · [Вид из прохода](docs/Walk.png) · [Результаты проверки](docs/Verification.md)
+[Подготовка к защите](docs/Defense.md) · [Разбор исходного кода](docs/SourceCode.md) · [Проекция показаний станка](docs/Projection.png) · [Вид из прохода](docs/Walk.png) · [Результаты проверки](docs/Verification.md)
 
 ## Запуск
 
@@ -48,8 +48,8 @@
 
 ## Устройство проекта
 
-`CncFeed` и `ManualCnc` реализуют [ICncSource](Assets/Twin/Telemetry/ICncSource.cs) и предоставляют данные одного типа `Machine`. [CncLogic](Assets/Twin/CncLogic.cs) рассчитывает положение стола, каретки и детали, вращение шпинделя, инструмент и сигналы для обоих источников. [Line](Assets/Twin/Line.cs) ведёт время цикла, передаёт показания в `CncLogic` и применяет результат к сцене.
+В `Assets/Twin/Telemetry/` находятся оба источника показаний: [CncFeed](Assets/Twin/Telemetry/CncFeed.cs) получает и проверяет JSON, а [ManualCnc](Assets/Twin/Telemetry/ManualCnc.cs) хранит параметры с пульта. Оба реализуют [ICncSource](Assets/Twin/Telemetry/ICncSource.cs) и предоставляют данные одного типа `Machine`. [CncLogic](Assets/Twin/CncLogic.cs) рассчитывает положение стола, каретки и детали, вращение шпинделя, инструмент и сигналы для обоих источников. [Line](Assets/Twin/Line.cs) ведёт время цикла, передаёт показания в `CncLogic` и применяет результат к сцене.
 
-В `Assets/Twin/` класс `RobotArm` решает обратную кинематику, `Telemetry/` получает и проверяет документы, `Observer` и `Dashboard` отвечают за камеры и пульт. Объекты и материалы сохранены в сцене и доступны для редактирования до запуска. Пункт **Workshop → Создать копию участка** создаёт новую сцену из построителей `Editor/`. Для обычного запуска это не требуется.
+В `Assets/Twin/` класс `RobotArm` решает обратную кинематику, а `Observer` и `Dashboard` отвечают за камеры и пульт. Объекты и материалы сохранены в сцене и доступны для редактирования до запуска. Пункт **Workshop → Создать копию участка** создаёт новую сцену из построителей `Editor/`. Для обычного запуска это не требуется.
 
 Графика — URP, освещение в реальном времени. Шрифты Roboto распространяются по Apache License 2.0, текст лицензии — `Assets/Twin/Fonts/LICENSE.txt`.
