@@ -13,6 +13,7 @@ namespace Workshop
         public ToolChanger tool_changer;
         public WorkpieceZero workpiece_zero;
         public string timestamp, status;
+        public bool Running => string.Equals(status, "running", StringComparison.OrdinalIgnoreCase);
     }
 
     [Serializable]

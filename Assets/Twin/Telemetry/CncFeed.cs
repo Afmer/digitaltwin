@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace Workshop
 {
-    public sealed class CncFeed : MonoBehaviour
+    public sealed class CncFeed : MonoBehaviour, ICncSource
     {
         private const string Url = "https://karasevv.com/test/mt_data.json";
         private const int TimeoutSeconds = 8;

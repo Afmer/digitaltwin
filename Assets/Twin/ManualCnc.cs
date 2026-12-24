@@ -1,7 +1,7 @@
 namespace Workshop
 {
     // Собственный набор координат стенда. Не изменяет снимок CncFeed и не зависит от сети.
-    public sealed class ManualCnc
+    public sealed class ManualCnc : ICncSource
     {
         static Axis Travel(double min, double max, string unit) =>
             new() { min_position = min, max_position = max, units = unit };

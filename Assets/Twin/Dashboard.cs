@@ -37,7 +37,7 @@ namespace Workshop
         // После успешного опроса снимок меняется целиком. Форматируем его один раз, а не при каждом событии IMGUI.
         void RefreshText()
         {
-            var m = feed.Data;
+            var m = line.Manual ? null : line.Source.Data;
             if(m != null && displayed != m)
             {
                 displayed = m;
@@ -124,7 +124,6 @@ namespace Workshop
         void OnGUI()
         {
             if(observer.Clean || observer.Scale<=0 || Event.current.type==EventType.Layout) return;
-            RefreshText();
             nextLabel=0;
             float scale=observer.Scale;
             width=Screen.width/scale;
@@ -133,6 +132,7 @@ namespace Workshop
             var matrix=GUI.matrix;
             GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
             TopBar();
+            RefreshText();
             if(line.Manual) ManualPanel();
             else
             {
@@ -272,8 +272,8 @@ namespace Workshop
             Write(x,108,276,22,rangeHint??"Ползунок или ввод числа",14,invalid?gold:grey);
             observer.EditingNumber=editing!=null;
             Write(x,637,276,24,"Сигнал станка",15,grey,true);
-            if(Button(x,666,134,35,"Работа",m.status=="running")) m.status="running";
-            if(Button(x+142,666,134,35,"Стоп",m.status=="stopped")) m.status="stopped";
+            if(Button(x,666,134,35,"Работа",m.Running)) m.status="running";
+            if(Button(x+142,666,134,35,"Стоп",!m.Running)) m.status="stopped";
             Fill(x,719,276,1,border);
             if(Button(x,738,134,40,"Сбросить")) line.Controls.Reset();
             if(Button(x+142,738,134,40,"Пример")) line.Controls.Example();
@@ -305,11 +305,11 @@ namespace Workshop
             float x=edge+22;
             Fill(edge,Header,Rail,height-Header,navy);
             Fill(edge,Header,1,height-Header,border);
-            var m=feed.Data;
+            var m=line.Source.Data;
             if(m!=null)
             {
                 Write(x,86,172,33,m.machine_id,25,white,true);
-                bool run=string.Equals(m.status,"running",StringComparison.OrdinalIgnoreCase);
+                bool run=m.Running;
                 Fill(x+176,90,100,26,run?green:slate,13);
                 Center(x+176,90,100,26,status,13,run?mint:gold);
                 Write(x,120,278,23,m.model,15,grey);
