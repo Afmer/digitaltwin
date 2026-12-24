@@ -5,6 +5,26 @@ namespace Workshop
 {
     public static class TransportBuilder
     {
+        static void Wheel(Transform flank, float x)
+        {
+            const float tyreRadius = .137f;
+            float axleY = Hall.DockSurface + tyreRadius;
+
+            void Disc(string name, float z, float diameter, float width, string material)
+            {
+                var part = Cyl(flank, name, new Vector3(x, axleY, z), diameter, width, material);
+                // У встроенной сетки цилиндра диаметр может отличаться от единицы.
+                float scale = diameter / part.GetComponent<MeshFilter>().sharedMesh.bounds.size.x;
+                part.localScale = new Vector3(scale, part.localScale.y, scale);
+                part.localRotation = Quaternion.Euler(90, 0, 0);
+            }
+
+            Disc("Tyre", -.49f, 2 * tyreRadius, .152f, "Coal");
+            Disc("Rim", -.568f, .174f, .016f, "Steel");
+            Disc("Hub", -.58f, .108f, .014f, "Iron");
+            Disc("Axle cap", -.59f, .049f, .008f, "Yellow");
+        }
+
         public static Transform Cart(Transform parent)
         {
             var cart = Group(parent, "AGV", Vector3.zero);
@@ -28,15 +48,7 @@ namespace Workshop
 
                 for (int t = -1; t <= 1; t += 2)
                 {
-                    float x = t * .46f;
-                    Cyl(flank, "Tyre", new Vector3(x, .137f, -.49f), .274f, .152f, "Coal")
-                        .localRotation = Quaternion.Euler(90, 0, 0);
-                    Cyl(flank, "Rim", new Vector3(x, .137f, -.568f), .174f, .016f, "Steel")
-                        .localRotation = Quaternion.Euler(90, 0, 0);
-                    Cyl(flank, "Hub", new Vector3(x, .137f, -.58f), .108f, .014f, "Iron")
-                        .localRotation = Quaternion.Euler(90, 0, 0);
-                    Cyl(flank, "Axle cap", new Vector3(x, .137f, -.59f), .049f, .008f, "Yellow")
-                        .localRotation = Quaternion.Euler(90, 0, 0);
+                    Wheel(flank, t * .46f);
                     Box(cart, "Lamp bezel", new Vector3(s * .708f, .504f, t * .398f),
                         new Vector3(.026f, .104f, .204f), "Coal", .012f);
                     Box(cart, "Headlight", new Vector3(s * .722f, .504f, t * .398f),
@@ -71,7 +83,7 @@ namespace Workshop
                 float z = (i + .5f) * pitch - length * .5f;
                 var roller = Cyl(rollers, $"Roller {i:00}", new Vector3(0, .786f, z), .108f, .906f, "Steel");
                 roller.localRotation = Quaternion.Euler(0, 0, -90);
-                // Keep markings in metres even if Cyl sizes a unit cylinder by scaling it.
+                // Компенсируем масштаб цилиндра, чтобы размеры меток задавались в метрах.
                 var marks = Group(roller, "Index marks", Vector3.zero);
                 Vector3 scale = roller.localScale;
                 marks.localScale = new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z);

@@ -168,7 +168,7 @@ namespace Workshop
 #else
                 const string curl = "/usr/bin/curl";
 #endif
-                // Ignore curlrc; keep the original hostname for SNI and certificate validation.
+                // Игнорируем настройки curlrc и сохраняем исходное имя хоста для SNI и проверки сертификата.
                 using var process = Process.Start(new ProcessStartInfo
                 {
                     FileName = curl,
@@ -199,7 +199,7 @@ namespace Workshop
             }
             catch (Exception)
             {
-                // A desktop runtime may lack curl or disallow starting child processes.
+                // На компьютере может отсутствовать curl или действовать запрет на запуск дочерних процессов.
                 return null;
             }
         }

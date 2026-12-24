@@ -30,7 +30,7 @@ namespace Workshop
             Cyl(parent, name, p, diameter, width, material).localRotation = Quaternion.Euler(0, 0, 90);
         }
 
-        // A pressed cover, recessed reducer and bolt circle on both ends of a pitch axis.
+        // С обеих сторон шарнира размещаем штампованную крышку, утопленный редуктор и болты по окружности.
         static void Joint(Transform pivot, float diameter, float width, int boltCount)
         {
             Axle(pivot, "Casting", Vector3.zero, diameter, width, "Orange");
@@ -93,7 +93,7 @@ namespace Workshop
                         .localRotation = Quaternion.Euler(23, 0, 0);
             }
 
-            // External motor and shaft on the spine of the lift casting.
+            // Наружный двигатель и приводной вал на тыльной стороне корпуса плеча.
             Box(upper, "Drive cradle", new(0, .766f, -.232f), new(.236f, .599f, .15f), "Orange", .055f);
             Cyl(upper, "Motor", new(0, .736f, -.303f), .205f, .55f, "Coal");
             Cyl(upper, "End bell", new(0, .476f, -.303f), .22f, .092f, "Iron");
@@ -114,7 +114,7 @@ namespace Workshop
             Cyl(forearm, "Wrist seam", Vector3.up * 1.356f, .268f, .021f, "Coal");
             Box(forearm, "Wrist fork", new(0, 1.461f, 0), new(.283f, .218f, .247f), "Orange", .047f);
 
-            // A dressed service loop on the outside of the bend, clear of the elbow fork.
+            // Петлю кабельного жгута прокладываем снаружи сгиба, чтобы она не задевала вилку локтевого шарнира.
             var cable = Group(forearm, "Service loom", Vector3.zero);
             Vector3[] path =
             {

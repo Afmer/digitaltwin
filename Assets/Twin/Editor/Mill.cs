@@ -51,15 +51,18 @@ namespace Workshop
                     i==3 ? j==2?"Red":"Teal":"Steel",.007f);
 
             line.table = Group(m,"Стол XY • A/C",new(0,1.02f,-.12f));
-            Cyl(line.table,"Основание",new(0,-.099f,0),1.08f,.135f,"Coal");
-            Cyl(line.table,"Диск",new(0,-.036f,0),1.02f,.059f,"Teal");
-            Cyl(line.table,"Патрон",new(0,-.013f,0),.81f,.026f,"Steel");
+            Cyl(line.table,"Основание",new(0,-.099f,0),.8f,.135f,"Coal");
+            Cyl(line.table,"Диск",new(0,-.036f,0),.77f,.059f,"Teal");
+            Cyl(line.table,"Патрон",new(0,-.013f,0),.66f,.026f,"Steel");
             for(int i=0;i<4;i++)
             {
                 var jaw=Group(line.table,"Упор",Vector3.zero);
                 jaw.localRotation=Quaternion.Euler(0,90*i,0);
-                Box(jaw,"Кулачок",new(0,-.008f,.429f),new(.129f,.023f,.132f),"Coal");
+                Box(jaw,"Кулачок",new(0,.006f,.70f),new(.129f,.023f,.132f),"Coal");
             }
+            // Асимметричная риска показывает поворот круглого стола даже при установленной детали.
+            Box(line.table,"Индекс C",new(0,.009f,-.707f),new(.117f,.029f,.162f),"Yellow",0);
+            Box(line.table,"Индекс C • торец",new(0,-.067f,-.8f),new(.117f,.131f,.012f),"Yellow",0);
             line.carriage = Group(m,"Каретка XYZ",new(0,2,.8f));
             var head = line.carriage;
             line.ram=Box(m,"Ползун",new(0,2,.33f),new(.48f,.53f,.93f),"Iron",.046f);
@@ -71,7 +74,7 @@ namespace Workshop
             Cyl(line.spindle,"Цанга",new(0,.193f,0),.249f,.103f,"Steel");
             Cyl(line.spindle,"Патрон",new(0,.128f,0),.193f,.083f,"Iron");
             Cyl(line.spindle,"Инструмент",new(0,.045f,0),.094f,.09f,"Steel");
-            Box(line.spindle,"Метка",new(0,.19f,-.123f),new(.054f,.09f,.012f),"Yellow",0);
+            Box(line.spindle,"Метка",new(0,.289f,-.425f),new(.068f,.093f,.012f),"Yellow",0);
         }
 
         static void Blank(Transform parent)

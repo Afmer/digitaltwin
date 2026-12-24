@@ -28,7 +28,9 @@ namespace Workshop
         public int Count { get; private set; }
         public int Speed { get; private set; } = 1;
         public bool Paused { get; private set; }
+        public bool Manual { get; private set; }
         public bool Projection { get; private set; }
+        public ManualCnc Controls { get; } = new();
         public int Stage { get; private set; }
         public static readonly string[] Stages = { "Подача", "Загрузка", "Обработка", "Выгрузка", "Отвод", "На склад" };
         public static readonly float[] StartTimes = { 0, 2, 7.5f, 13, 18.5f, 21, Duration };
@@ -36,6 +38,12 @@ namespace Workshop
         public void Toggle() => Paused = !Paused;
         public void SetSpeed(int value) => Speed = Mathf.Clamp(value, 1, 4);
         public void SetProjection(bool value) => Projection = value;
+        public void SetManual(bool value)
+        {
+            if (Manual == value) return;
+            Manual = value;
+            Projection = false;
+        }
         public void ResetCycle() { Seconds = 0; pending = 0; Count = 0; Paused = false; Projection = false; }
 
         static readonly Vector3 input = new(-3.82f,.84f,0);
@@ -46,8 +54,8 @@ namespace Workshop
         static Vector3 Raised(Vector3 p) => new(p.x,1.8f,p.z);
         static float Ramp(float t, float a, float b) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,t));
 
-        // Integrate a smooth velocity ramp at each end of a constant-speed trip.
-        // The middle no longer has the speed spike of a full-length SmoothStep.
+        // Путь рассчитываем интегрированием скорости с плавным разгоном и торможением.
+        // В середине пути скорость постоянна, без пика, который даёт SmoothStep на всём отрезке.
         static float TravelFraction(float t, float start, float end)
         {
             const float edge = .14f;
@@ -59,7 +67,7 @@ namespace Workshop
             return u < .5f ? progress : 1-progress;
         }
 
-        // The wrist and part share one trajectory during contact; both endpoints have zero velocity.
+        // Пока захват удерживает деталь, они движутся по одной траектории. На обоих концах пути скорость равна нулю.
         static Vector3 Transfer(RobotArm arm, Vector3 from, Vector3 to, float t, bool unload)
         {
             Vector3 high = Raised(from), end = Raised(to);
@@ -80,17 +88,22 @@ namespace Workshop
         float pending;
         void Update()
         {
+            float elapsed = Projection ? Time.deltaTime : 0;
             if (!Projection && !Paused)
             {
-                // Spread isolated long frames over subsequent frames without discarding model time.
+                // Если кадр затянулся, распределяем задержку по следующим кадрам без потери модельного времени.
                 float dt = Time.deltaTime;
                 float budget = 1.4f * Mathf.Max(.001f, Time.smoothDeltaTime) * Speed;
                 float step = Mathf.Min(dt * Speed + Mathf.Min(pending, dt * Speed * .1f), budget);
                 pending = Mathf.Max(0, pending + (dt * Speed - step));
                 Seconds += step;
+                elapsed = step;
                 while (Seconds >= Duration) { Seconds -= Duration; Count++; }
             }
-            Draw(feed.Data);
+            var data = Manual ? Controls.Data : feed.Data;
+            if (Manual || Projection)
+                angle = (angle + elapsed * 6 * (data?.spindle.speed ?? 0)) % 360;
+            Draw(data);
         }
 
         float lastAdvance = -1, lastTake = -1;
@@ -126,12 +139,18 @@ namespace Workshop
                 firstDraw = false;
             }
 
-            var seat = chuck + new Vector3(.24f*x,0,.24f*y);
+            // После отвода захвата стол наклоняется, а к месту загрузки подъезжает каретка.
+            float tiltFactor = Projection ? 1 : Manual ? Ramp(t,6.8f,7.55f)-Ramp(t,12,13) : 0;
+            float pitch = tilt * tiltFactor;
+            var seat = Projection ? TableCenter + new Vector3(1.16f*x,0,.68f*y)
+                : Manual ? new Vector3(.8f*x,chuck.y,.1f+.6f*y)
+                : chuck + new Vector3(.24f*x,0,.24f*y);
+            seat.y += .8f*Mathf.Abs(Mathf.Sin(pitch*Mathf.Deg2Rad));
             table.position = seat;
-            table.rotation = Quaternion.Euler(Projection ? tilt : 0,turn,0);
+            table.rotation = Quaternion.Euler(pitch,turn,0);
             float advance = TravelFraction(t,0,2);
             float take = TravelFraction(t,18.5f,21);
-            // Both directions use the same 4.4 s drive profile. Leave time to transfer at the stop.
+            // В обоих направлениях тележка движется по одному закону в течение 4,4 с. На остановке оставляем время для передачи детали.
             cart.position = Vector3.Lerp(store,dock,TravelFraction(t,.2f,4.6f)-TravelFraction(t,21,25.4f)) - Vector3.up*.84f;
             if(advance != lastAdvance)
             {
@@ -151,7 +170,6 @@ namespace Workshop
                 loader.Pose(Raised(input),0);
                 unloader.Pose(Raised(output),0);
                 carriage.position = new Vector3(x*1.52f,1.34f+z*.91f,-.12f+y*.78f);
-                angle = (angle + Time.deltaTime * 6 * (data?.spindle.speed ?? 0)) % 360;
                 part.position = seat;
                 part.rotation = table.rotation;
             }
@@ -162,13 +180,13 @@ namespace Workshop
                 float approach = Ramp(t,7.55f,8.35f)-Ramp(t,11.3f,12);
                 float cut = Ramp(t,8.35f,8.95f)-Ramp(t,10.7f,11.3f);
                 var parked = new Vector3(x*1.3f,1.9f+z*.34f,.93f);
-                carriage.position = Vector3.Lerp(parked, seat+Vector3.up*(1.1f-.89f*cut),approach);
-                angle = Mathf.Clamp(t-8.3f,0,3f) * 1240;
+                carriage.position = Vector3.Lerp(parked, seat+Vector3.up*Mathf.Lerp(1.1f,.21f/table.up.y,cut),approach);
+                if (!Manual) angle = Mathf.Clamp(t-8.3f,0,3f) * 1240;
                 part.position = t < 2 ? input + Vector3.forward*(1-advance) :
                     t < 13 ? load : t < 18.5f ? unload :
                     t < 21 ? Vector3.Lerp(output,dock,take) :
                     cart.position + Vector3.up*.84f + Vector3.left*(2.14f*TravelFraction(t,25.4f,26.95f));
-                part.rotation = Quaternion.Euler(0,turn*Ramp(t,6.8f,7.6f),0);
+                part.rotation = Quaternion.Euler(pitch,turn*Ramp(t,6.8f,7.6f),0);
             }
             float extension = 1.65f-carriage.position.z;
             ram.position = carriage.position + new Vector3(0,.53f,extension*.5f);
@@ -178,5 +196,8 @@ namespace Workshop
             if(billet.activeSelf == done) billet.SetActive(!done);
             if(flange.activeSelf != done) flange.SetActive(done);
         }
+
+        static readonly Vector3 TableCenter = new(0,1.02f,.32f);
+        public Vector3 TableOffset => table.position - TableCenter;
     }
 }

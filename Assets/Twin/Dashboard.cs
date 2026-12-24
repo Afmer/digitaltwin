@@ -6,7 +6,7 @@ using static Workshop.Observer;
 
 namespace Workshop
 {
-    // The operator display is drawn in logical desktop pixels, independently of simulation time.
+    // Панель оператора отрисовываем в логических пикселях экрана независимо от модельного времени.
     public sealed class Dashboard : MonoBehaviour
     {
         public Observer observer;
@@ -20,7 +20,7 @@ namespace Workshop
         readonly Color navy = Rgb(0x101D2B), deep = Rgb(0x0B1622), slate = Rgb(0x1C3043),
             border = Rgb(0x2A4053), white = Rgb(0xF0F6FC), grey = Rgb(0xBDCDDB),
             mint = Rgb(0x3DE2C1), gold = Rgb(0xFFBB55), green = Rgb(0x193F41);
-        readonly string[] views = { "Обзор", "Станок", "Транспорт", "Обход" };
+        readonly string[] views = { "Обзор", "Станок", "Транспорт", "Обход", "Ручной режим" };
         readonly int[] speeds = { 1, 2, 4 };
         readonly string[] speedLabels = { "1×", "2×", "4×" };
         readonly string[] axisNames = { "X", "Y", "Z", "A", "C" };
@@ -34,7 +34,7 @@ namespace Workshop
 
         void Awake() => useGUILayout = false;
 
-        // A successful poll replaces the entire snapshot. Format it once, not for every IMGUI event.
+        // После успешного опроса снимок меняется целиком. Форматируем его один раз, а не при каждом событии IMGUI.
         void RefreshText()
         {
             var m = feed.Data;
@@ -91,7 +91,7 @@ namespace Workshop
         void Write(float x,float y,float w,float h,string s,int size,Color c,bool bold=false,TextAnchor anchor=TextAnchor.MiddleLeft)
         {
             if(Event.current.type != EventType.Repaint) return;
-            // Reuse a slot per visible label, not a new entry for every clock or counter value.
+            // Для каждой видимой надписи повторно используем один объект, даже когда меняются показания часов или счётчика.
             if(nextLabel == labels.Count) labels.Add(new GUIContent());
             var label=labels[nextLabel++];
             if(label.text!=s) label.text=s;
@@ -133,8 +133,12 @@ namespace Workshop
             var matrix=GUI.matrix;
             GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
             TopBar();
-            Telemetry();
-            Transport();
+            if(line.Manual) ManualPanel();
+            else
+            {
+                Telemetry();
+                Transport();
+            }
             GUI.matrix=matrix;
         }
 
@@ -142,25 +146,158 @@ namespace Workshop
         {
             Fill(0,0,width,Header,deep);
             Fill(0,Header-1,width,1,border);
-            // Three ascending machine ribs form the workshop mark.
+            // Три ребра станка разной высоты образуют эмблему цеха.
             for(int i=0;i<3;i++) Fill(23+10*i,29-5*i,7,17+5*i,mint,2);
             Write(65,7,306,30,"Участок 01",22,white,true);
             Write(66,34,308,22,"МЕХАНИЧЕСКАЯ ОБРАБОТКА",12,grey,true);
-            float x=edge-417;
+            float x=edge-564;
             for(int i=0;i<views.Length;i++)
             {
-                float w=i==2?115:88;
+                float w=i==4?141:i==2?115:88;
                 if(Button(x,15,w,37,views[i],observer.View==i)) observer.Select(i);
                 x+=w+6;
             }
             Fill(edge,0,1,Header,border);
             Write(edge+22,10,265,23,"ИСТОЧНИК ДАННЫХ",12,grey,true);
+            if(line.Manual)
+            {
+                Write(edge+22,30,276,24,"●  Ручной ввод",17,gold,true);
+                return;
+            }
             var live = feed.Online;
             string source = live ? "Сервер" : feed.Busy && feed.Attempts==1 ? "Запрос…" :
                 feed.HasLiveData ? "Кэш" : feed.Data!=null ? "Снимок" : "Нет данных";
             Fill(edge+22,41,9,9,live?mint:gold,5);
             Write(edge+39,30,125,30,source,17,live?mint:gold,true);
             Right(edge+145,30,153,30,feed.LastPoll,16,white);
+        }
+
+        GUIStyle numeric, thumb;
+        string editing, draft, rangeHint, tableReadout;
+        Vector2Int lastOffset;
+        bool invalid;
+
+        void EndEdit()
+        {
+            GUI.FocusControl(null);
+            editing=null;
+            observer.EditingNumber=false;
+        }
+
+        float Setting(float y, string label, string unit, float value, float min, float max, bool integer=false)
+        {
+            float x=edge+22;
+            var box=new Rect(x+145,y,88,31);
+            var e=Event.current;
+            if(e.type==EventType.MouseDown && box.Contains(e.mousePosition))
+            {
+                editing=label;
+                draft=Number(value);
+            }
+            bool focused=editing==label;
+            var track=new Rect(x,y+33,276,25);
+            Write(x,y,142,31,label,16,white,true);
+            Fill(box.x,y,box.width,31,focused?mint:box.Contains(e.mousePosition)?grey:border,5);
+            Fill(box.x+1,y+1,box.width-2,29,deep,4);
+            Write(x+239,y,42,31,unit,13,grey);
+            string text=GUI.TextField(box,focused?draft:Number(value),9,numeric);
+            if(focused)
+            {
+                draft=text;
+                if(float.TryParse(text.Replace(',','.'),NumberStyles.AllowLeadingSign|NumberStyles.AllowDecimalPoint,
+                    CultureInfo.InvariantCulture,out float parsed) && parsed>=min && parsed<=max &&
+                    (!integer || parsed==Mathf.Round(parsed))) value=parsed;
+                else
+                {
+                    invalid=true;
+                    Fill(box.x+4,y+29,80,2,gold);
+                }
+            }
+            if(focused || editing==null && (box.Contains(e.mousePosition) || track.Contains(e.mousePosition)))
+                rangeHint=$"{(integer?"Целое число":"Диапазон")}: {min} … {max} {(unit=="№"?"":unit)}";
+            float next=GUI.HorizontalSlider(track,value,min,max,GUIStyle.none,thumb);
+            if(next!=value) value=integer?Mathf.Round(next):Mathf.Round(next*10)/10;
+            float offset=7+262*Mathf.InverseLerp(min,max,value);
+            Fill(x,y+44,276,4,border,2);
+            Fill(x,y+44,offset,4,mint,2);
+            Fill(x+137,y+42,2,8,grey);
+            Fill(x+offset-7,y+39,14,14,track.Contains(e.mousePosition)?white:mint,7);
+            return value;
+        }
+
+        void ManualPanel()
+        {
+            if(numeric==null)
+            {
+                numeric=new GUIStyle { font=medium,fontSize=16,alignment=TextAnchor.MiddleCenter,clipping=TextClipping.Clip };
+                numeric.normal.textColor=numeric.focused.textColor=white;
+                thumb=new GUIStyle { fixedWidth=14, fixedHeight=24 };
+            }
+            var e=Event.current;
+            if(e.type==EventType.MouseDown || !observer.EditingNumber && editing!=null) EndEdit();
+            if(e.type==EventType.KeyDown && editing!=null && e.keyCode is KeyCode.Return or KeyCode.KeypadEnter or KeyCode.Escape)
+            {
+                EndEdit();
+                e.Use();
+            }
+            float x=edge+22, bottom=height-Bottom;
+            Fill(edge,Header,Rail,height-Header,navy);
+            Fill(edge,Header,1,height-Header,border);
+            if(Button(x,76,134,32,"Симуляция",!line.Projection) && line.Projection)
+            {
+                line.SetProjection(false);
+                observer.SetCloseUp(false);
+            }
+            if(Button(x+142,76,134,32,"Только ЧПУ",line.Projection) && !line.Projection)
+            {
+                line.SetProjection(true);
+                observer.SetCloseUp(true);
+            }
+            rangeHint=null;
+            invalid=false;
+            var m=line.Controls.Data;
+            var a=m.axes;
+            void AxisSetting(float y,string label,Axis axis)
+            {
+                axis.current_position=Setting(y,label,axis.units=="mm"?"мм":"°",(float)axis.current_position,
+                    (float)axis.min_position,(float)axis.max_position);
+            }
+            AxisSetting(145,"X   Поперёк",a.x);
+            AxisSetting(215,"Y   Глубина",a.y);
+            AxisSetting(285,"Z   Высота",a.z);
+            AxisSetting(355,"A   Наклон",a.a);
+            AxisSetting(425,"C   Поворот",a.c);
+            m.spindle.speed=Setting(495,"Шпиндель","об/мин",m.spindle.speed,0,3000,true);
+            m.tool_changer.current_tool=(int)Setting(565,"Инструмент","№",m.tool_changer.current_tool,1,99,true);
+            Write(x,108,276,22,rangeHint??"Ползунок или ввод числа",14,invalid?gold:grey);
+            observer.EditingNumber=editing!=null;
+            Write(x,637,276,24,"Сигнал станка",15,grey,true);
+            if(Button(x,666,134,35,"Работа",m.status=="running")) m.status="running";
+            if(Button(x+142,666,134,35,"Стоп",m.status=="stopped")) m.status="stopped";
+            Fill(x,719,276,1,border);
+            if(Button(x,738,134,40,"Сбросить")) line.Controls.Reset();
+            if(Button(x+142,738,134,40,"Пример")) line.Controls.Example();
+
+            if(Button(18,bottom-52,152,36,observer.CloseUp?"Весь участок":"Крупный план"))
+                observer.SetCloseUp(!observer.CloseUp);
+            if(Button(178,bottom-52,156,36,"Проекция ЧПУ"))
+            {
+                observer.Select(1);
+                line.SetProjection(true);
+            }
+            Transport();
+        }
+
+        void TableReadout(float y)
+        {
+            var delta=line.TableOffset;
+            var mm=Vector2Int.RoundToInt(new Vector2(delta.x,delta.z)*1000);
+            if(tableReadout==null || mm!=lastOffset)
+            {
+                lastOffset=mm;
+                tableReadout=$"Смещение стола от центра:   X  {mm.x:+0;-0;0} мм     Y  {mm.y:+0;-0;0} мм";
+            }
+            Write(24,y+48,490,28,tableReadout,16,white,true);
         }
 
         void Telemetry()
@@ -228,17 +365,21 @@ namespace Workshop
             float y=height-Bottom;
             Fill(0,y,edge,Bottom,deep);
             Fill(0,y,edge,1,border);
-            string help=observer.View==3?"WASD   Перемещение     ПКМ   Осмотр     Tab   Скрыть":"ПКМ   Поворот     Колесо   Масштаб     Tab   Скрыть";
-            Fill(17,y-43,347,30,new Color(.034f,.09f,.14f,.84f),6);
-            Center(17,y-43,347,30,help,13,white);
+            if(!line.Manual)
+            {
+                string help=observer.View==3?"WASD   Перемещение     ПКМ   Осмотр     Tab   Скрыть":"ПКМ   Поворот     Колесо   Масштаб     Tab   Скрыть";
+                Fill(17,y-43,347,30,new Color(.034f,.09f,.14f,.84f),6);
+                Center(17,y-43,347,30,help,13,white);
+            }
             if(line.Projection)
             {
-                Write(24,y+12,480,34,"Проекция ЧПУ",21,mint,true);
-                Write(24,y+46,edge-264,36,"Координаты из JSON. Ход ограничен габаритами модели. Цикл приостановлен.",15,grey);
+                Write(24,y+15,490,32,line.Manual?"Ручной режим  /  Только ЧПУ":"Проекция ЧПУ  /  Цикл приостановлен",19,mint,true);
+                TableReadout(y);
                 if(Button(edge-209,y+30,183,42,"К симуляции",true))
                 {
                     line.SetProjection(false);
-                    observer.Select(0);
+                    if(line.Manual) observer.SetCloseUp(false);
+                    else observer.Select(0);
                 }
                 return;
             }
@@ -256,7 +397,7 @@ namespace Workshop
             for(int i=0;i<3;i++)
                 if(Button(89+i*51,y+58,46,23,speedLabels[i],line.Speed==speeds[i],13)) line.SetSpeed(speeds[i]);
             float x=266, space=edge-x-167;
-            Write(x,y+13,space-84,26,line.Paused?"ПАУЗА":"УЧЕБНЫЙ ЦИКЛ",12,grey,true);
+            Write(x,y+13,space-103,26,line.Paused?"ПАУЗА":line.Manual?"ЦИКЛ  /  РУЧНЫЕ ПАРАМЕТРЫ":"УЧЕБНЫЙ ЦИКЛ",12,grey,true);
             Right(x+space-103,y+13,103,26,clock,14,white);
             for(int i=0;i<Line.Stages.Length;i++)
             {

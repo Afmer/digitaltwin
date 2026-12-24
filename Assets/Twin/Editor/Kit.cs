@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Workshop
 {
-    // Editor-only modelling tools. The scene uses ordinary meshes and shared URP materials.
+    // Инструменты моделирования доступны только в редакторе. В сцене используются обычные сетки и общие материалы URP.
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class Kit
     {
@@ -109,7 +109,7 @@ namespace Workshop
             return Shape(Group(parent, name, localPosition), mesh, size, material);
         }
 
-        // A 4 x 4 grid per face, projected onto the rounded edges of an inset box.
+        // На каждой грани строим сетку 4 × 4 и проецируем её вершины на скруглённые рёбра внутреннего параллелепипеда.
         static Mesh Panel(Vector3 size, float r)
         {
             var vertices = new List<Vector3>(96);
@@ -157,7 +157,8 @@ namespace Workshop
             letters.color = Hex(color);
             letters.text = text;
             var renderer = t.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = Font.material;
+            // Надписи на оборудовании должны перекрываться объектами перед ними.
+            renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Art + "WorldText.mat");
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
     }

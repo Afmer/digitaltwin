@@ -58,8 +58,8 @@ sealed partial class ReadmeEditor : Editor
         if (TryCenterSceneTemplateDialog())
             return;
 
-        // The dialog may not be laid out on the same frame it's opened, so keep trying to
-        // center it on the main editor window for a few frames.
+        // Размеры диалога могут быть неизвестны в момент открытия. Поэтому несколько кадров подряд
+        // пытаемся разместить его по центру главного окна редактора.
         var attempts = 0;
         void CenterDialogWhenReady()
         {
@@ -153,14 +153,14 @@ sealed partial class ReadmeEditor : Editor
             return created;
         }
 
-        //Header
+        // Заголовок
         VisualElement title = new();
         title.AddToClassList("title");
         title.Add(ChainWithClass(new Image { image = readme.icon }, "title__icon"));
         title.Add(ChainWithClass(new Label(readme.title), "title__text"));
         root.Add(title);
 
-        //Content
+        // Содержимое
         foreach (var section in readme.sections)
         {
             VisualElement part = new();

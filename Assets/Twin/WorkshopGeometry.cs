@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace Workshop
 {
-    // Keep individual parts editable in the scene. In Play, draw rigid parts of the
-    // same material together, without baking the movement of any joint into a mesh.
+    // В редакторе каждую деталь можно менять отдельно. При запуске объединяем для отрисовки
+    // только неподвижные друг относительно друга детали с общим материалом, сохраняя подвижность шарниров.
     internal static class WorkshopGeometry
     {
         public static void Combine(Line line, List<Mesh> owned)

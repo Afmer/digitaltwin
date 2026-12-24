@@ -6,6 +6,7 @@ namespace Workshop
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class Hall
     {
+        public const float DockSurface = .003f;
         static Transform room;
         static Transform Panel(string name, float x, float y, float z, float w, float h, float d, string color)
             => Box(room, name, new Vector3(x,y,z), new Vector3(w,h,d), color, 0);
@@ -31,9 +32,9 @@ namespace Workshop
                 for (int i = -2; i < 3; i++)
                     Panel("Направление",i*1.35f,.006f,-3.1f+s*.09f,.067f,.002f,.28f,"Yellow")
                         .localRotation = Quaternion.Euler(0,s*41,0);
-                Panel("Стыковка",s*3.82f,.007f,-3.1f,1.52f,.008f,1.56f,"Mat");
+                Panel("Стыковка",s*3.82f,DockSurface / 2,-3.1f,1.52f,DockSurface,1.56f,"Mat");
                 for (int j=-1;j<=1;j+=2)
-                    Panel("Метка",s*3.82f+.72f*j,.014f,-3.1f,.075f,.007f,1.56f,"Yellow");
+                    Panel("Метка",s*3.82f+.72f*j,DockSurface + .0005f,-3.1f,.075f,.001f,1.56f,"Yellow");
             }
             for(int j=0;j<20;j++)
                 Panel("Разделитель",j*.52f-5.31f,.004f,-3.1f,.25f,.003f,.028f,"White");

@@ -24,7 +24,7 @@ namespace Workshop
     [Serializable]
     public sealed class Axis
     {
-        // Keep the original precision (the supplied A-axis limit exceeds float's integer precision).
+        // Используем double, поскольку float не может точно представить заданный предел оси A.
         public double min_position, max_position, current_position;
         public string units;
 
