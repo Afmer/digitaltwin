@@ -3,14 +3,14 @@ using static Workshop.Kit;
 
 namespace Workshop
 {
+    /// <summary>Создаёт неподвижное окружение производственного участка: помещение, разметку, ограждения и склад.</summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class Hall
     {
         public const float DockSurface = .003f;
         static Transform room;
-        static Transform Panel(string name, float x, float y, float z, float w, float h, float d, string color)
-            => Box(room, name, new Vector3(x,y,z), new Vector3(w,h,d), color, 0);
 
+        /// <summary>Размещает элементы здания, обозначает рабочую зону и маршрут тележки, расставляет мебель и складские объекты.</summary>
         public static void Build(Transform parent)
         {
             room = Group(parent, "01 · Цех", Vector3.zero);
@@ -82,6 +82,11 @@ namespace Workshop
             Dock();
         }
 
+        /// <summary>Добавляет в группу цеха прямоугольную деталь без скругления по координатам центра и трём размерам.</summary>
+        static Transform Panel(string name, float x, float y, float z, float w, float h, float d, string color)
+            => Box(room, name, new Vector3(x,y,z), new Vector3(w,h,d), color, 0);
+
+        /// <summary>Собирает секцию ограждения заданной длины из стоек, опор и двух поручней.</summary>
         static void Rail(float x, float z, float length)
         {
             for(int i=-1;i<=1;i++)
@@ -95,6 +100,7 @@ namespace Workshop
                 Panel("Поручень",x,y,z,.082f,.082f,length,"Yellow");
         }
 
+        /// <summary>Размещает шкаф с дверцей, индикацией и вентиляционными решётками.</summary>
         static void Cabinet(float x, float z)
         {
             Panel("Шкаф",x,1.05f,z,.85f,1.94f,.7f,"White");
@@ -104,6 +110,7 @@ namespace Workshop
             for(int j=0;j<5;j++) Panel("Решётка",x,.32f+.05f*j,z-.36f,.54f,.024f,.024f,"Iron");
         }
 
+        /// <summary>Собирает стеллаж и размещает на его полках грузовые ящики.</summary>
         static void Rack(float x, float z)
         {
             for(int s=-1;s<=1;s+=2)
@@ -125,6 +132,7 @@ namespace Workshop
             }
         }
 
+        /// <summary>Строит один ящик с обвязкой и маркировкой в заданной точке цеха.</summary>
         static void Crate(float x, float y, float z)
         {
             Panel("Ящик",x,y+.56f,z,1.3f,.89f,1.15f,"Board");
@@ -135,6 +143,7 @@ namespace Workshop
             Panel("Маркировка",x+.07f,y+.69f,z-.58f,.38f,.23f,.016f,"White");
         }
 
+        /// <summary>Создаёт приёмный стол и кожух склада в конце маршрута тележки с готовыми фланцами.</summary>
         static void Dock()
         {
             var dock=Group(room,"Склад готовых деталей",new Vector3(-5.64f,0,-3.1f));

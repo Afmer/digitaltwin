@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Workshop
 {
-    // Инструменты моделирования доступны только в редакторе. В сцене используются обычные сетки и общие материалы URP.
+    /// <summary>Предоставляет генераторам сцены общие материалы, сетки и средства построения деталей в редакторе.</summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class Kit
     {
@@ -14,9 +14,14 @@ namespace Workshop
         static readonly Dictionary<string, Material> palette = new();
         static readonly Dictionary<string, Mesh> panels = new();
         static Mesh cylinder, cube;
+
+        /// <summary>Загружает шрифт, общий для надписей на оборудовании и выделенного текста пульта.</summary>
         public static Font Font => AssetDatabase.LoadAssetAtPath<Font>("Assets/Twin/Fonts/Roboto-Medium.ttf");
+
+        /// <summary>Преобразует шестнадцатеричный код без знака решётки в цвет Unity. При ошибке возвращает белый.</summary>
         public static Color Hex(string code) => ColorUtility.TryParseHtmlString("#" + code, out var c) ? c : Color.white;
 
+        /// <summary>Перед сборкой сцены загружает сохранённые сетки панелей, встроенные примитивы и палитру материалов.</summary>
         public static void Prepare()
         {
             palette.Clear();
@@ -48,6 +53,61 @@ namespace Workshop
             Paint("Glass", "76A7BE", .32f, .69f, .18f);
         }
 
+        /// <summary>Возвращает общий материал по имени из подготовленной палитры.</summary>
+        public static Material Finish(string key) => palette[key];
+
+        /// <summary>Создаёт именованный объект в локальных координатах родителя и возвращает точку привязки дочерних деталей.</summary>
+        public static Transform Group(Transform parent, string name, Vector3 localPosition)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            t.localPosition = localPosition;
+            return t;
+        }
+
+        /// <summary>Создаёт цилиндр вдоль локальной оси Y. Поперечный масштаб применяется к исходной сетке Unity.</summary>
+        public static Transform Cyl(Transform parent, string name, Vector3 localPosition, float diameter, float height, string material)
+            => Shape(Group(parent, name, localPosition), cylinder, new Vector3(diameter, height / 2, diameter), material);
+
+        /// <summary>Строит прямоугольную деталь. Для одинаковых размеров и радиуса скругления повторно использует сетку из библиотеки.</summary>
+        public static Transform Box(Transform parent, string name, Vector3 localPosition, Vector3 size, string material, float bevel = .02f)
+        {
+            float r = Mathf.Min(bevel, Mathf.Min(size.x, Mathf.Min(size.y, size.z)) * .45f);
+            Mesh mesh = cube;
+            if (r > .002f)
+            {
+                string key = size.ToString("F4", CultureInfo.InvariantCulture) + " R" + r.ToString("F4", CultureInfo.InvariantCulture);
+                if (!panels.TryGetValue(key, out mesh))
+                {
+                    mesh = Panel(size, r);
+                    mesh.name = key;
+                    if (panels.Count == 0) AssetDatabase.CreateAsset(mesh, Library);
+                    else AssetDatabase.AddObjectToAsset(mesh, Library);
+                    panels.Add(key, mesh);
+                }
+            }
+            return Shape(Group(parent, name, localPosition), mesh, size, material);
+        }
+
+        /// <summary>Размещает на оборудовании надпись TextMesh заданной высоты и цвета.</summary>
+        public static void Label(Transform parent, string text, Vector3 localPosition, float height, string color)
+        {
+            var t = Group(parent, text, localPosition);
+            var letters = t.gameObject.AddComponent<TextMesh>();
+            letters.font = Font;
+            letters.fontSize = 84;
+            letters.anchor = TextAnchor.MiddleCenter;
+            letters.alignment = TextAlignment.Center;
+            letters.characterSize = height * 10 / 60;
+            letters.color = Hex(color);
+            letters.text = text;
+            var renderer = t.GetComponent<MeshRenderer>();
+            // Надписи на оборудовании должны перекрываться объектами перед ними.
+            renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Art + "WorldText.mat");
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        /// <summary>Добавляет в палитру существующий материал или создаёт новый с заданными цветом, металличностью, гладкостью и свечением.</summary>
         static void Paint(string name, string color, float metal = 0, float gloss = .36f, float glow = 0)
         {
             var path = Art + name + ".mat";
@@ -69,16 +129,7 @@ namespace Workshop
             palette[name] = m;
         }
 
-        public static Material Finish(string key) => palette[key];
-
-        public static Transform Group(Transform parent, string name, Vector3 localPosition)
-        {
-            var t = new GameObject(name).transform;
-            t.SetParent(parent, false);
-            t.localPosition = localPosition;
-            return t;
-        }
-
+        /// <summary>Задаёт масштаб объекта, подключает сетку к MeshFilter и материал к MeshRenderer.</summary>
         static Transform Shape(Transform t, Mesh mesh, Vector3 size, string material)
         {
             t.localScale = size;
@@ -87,29 +138,10 @@ namespace Workshop
             return t;
         }
 
-        public static Transform Cyl(Transform parent, string name, Vector3 localPosition, float diameter, float height, string material)
-            => Shape(Group(parent, name, localPosition), cylinder, new Vector3(diameter, height / 2, diameter), material);
-
-        public static Transform Box(Transform parent, string name, Vector3 localPosition, Vector3 size, string material, float bevel = .02f)
-        {
-            float r = Mathf.Min(bevel, Mathf.Min(size.x, Mathf.Min(size.y, size.z)) * .45f);
-            Mesh mesh = cube;
-            if (r > .002f)
-            {
-                string key = size.ToString("F4", CultureInfo.InvariantCulture) + " R" + r.ToString("F4", CultureInfo.InvariantCulture);
-                if (!panels.TryGetValue(key, out mesh))
-                {
-                    mesh = Panel(size, r);
-                    mesh.name = key;
-                    if (panels.Count == 0) AssetDatabase.CreateAsset(mesh, Library);
-                    else AssetDatabase.AddObjectToAsset(mesh, Library);
-                    panels.Add(key, mesh);
-                }
-            }
-            return Shape(Group(parent, name, localPosition), mesh, size, material);
-        }
-
-        // На каждой грани строим сетку 4 × 4 и проецируем её вершины на скруглённые рёбра внутреннего параллелепипеда.
+        /// <summary>
+        /// Строит сетку 4 × 4 на каждой грани параллелепипеда, скругляет рёбра радиусом r
+        /// и вычисляет нормали для плавного освещения переходов между гранями.
+        /// </summary>
         static Mesh Panel(Vector3 size, float r)
         {
             var vertices = new List<Vector3>(96);
@@ -121,6 +153,7 @@ namespace Workshop
             {
                 int n = face % 3, a = (n + 1) % 3, b = (n + 2) % 3;
                 int sign = face < 3 ? 1 : -1;
+                // Две крайние координаты задают габарит детали, две внутренние — начало скругления.
                 float Grid(int axis, int k) => k == 0 ? -h[axis] : k == 1 ? -core[axis] : k == 2 ? core[axis] : h[axis];
                 for (int j = 0; j < 4; j++)
                 for (int i = 0; i < 4; i++)
@@ -143,23 +176,6 @@ namespace Workshop
             mesh.SetNormals(normals);
             mesh.SetTriangles(indices, 0);
             return mesh;
-        }
-
-        public static void Label(Transform parent, string text, Vector3 localPosition, float height, string color)
-        {
-            var t = Group(parent, text, localPosition);
-            var letters = t.gameObject.AddComponent<TextMesh>();
-            letters.font = Font;
-            letters.fontSize = 84;
-            letters.anchor = TextAnchor.MiddleCenter;
-            letters.alignment = TextAlignment.Center;
-            letters.characterSize = height * 10 / 60;
-            letters.color = Hex(color);
-            letters.text = text;
-            var renderer = t.GetComponent<MeshRenderer>();
-            // Надписи на оборудовании должны перекрываться объектами перед ними.
-            renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Art + "WorldText.mat");
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
     }
 }

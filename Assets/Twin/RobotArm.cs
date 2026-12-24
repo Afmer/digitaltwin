@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Workshop
 {
+    /// <summary>Решает обратную задачу кинематики: по цели захвата определяет углы звеньев манипулятора.</summary>
     public sealed class RobotArm : MonoBehaviour
     {
         // Положения центров шарниров и длины звеньев заданы в сохранённой иерархии объектов.
@@ -10,6 +11,9 @@ namespace Workshop
         Vector3 lastTarget;
         float lastClosure = -1;
 
+        /// <summary>Поворачивает основание к цели, сгибает плечо и локоть и компенсирует их наклон запястьем.</summary>
+        /// <param name="partBase">Точка основания детали в мировых координатах. Центр контакта расположен на 0,1 м выше.</param>
+        /// <param name="closure">Степень закрытия губок: 0 — разведены, 1 — удерживают деталь.</param>
         public void Pose(Vector3 partBase, float closure)
         {
             if (lastTarget.Equals(partBase) && lastClosure == closure) return;

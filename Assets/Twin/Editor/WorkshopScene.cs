@@ -7,13 +7,20 @@ using static Workshop.Kit;
 
 namespace Workshop
 {
+    /// <summary>
+    /// Собирает участок в редакторе и сохраняет оборудование вместе со ссылками на компоненты.
+    /// При нажатии Play Unity загружает готовую сцену без повторного вызова генератора.
+    /// </summary>
     public static class WorkshopScene
     {
         const string Path = "Assets/Scenes/Workshop.unity";
 
+        /// <summary>По команде меню строит участок под свободным именем, чтобы сохранить предыдущую версию сцены.</summary>
         [MenuItem("Workshop/Создать копию участка")]
         public static void Copy() => Build(AssetDatabase.GenerateUniqueAssetPath(Path));
 
+        /// <summary>Создаёт пустую сцену, собирает оборудование, подключает пульт и выставляет станок по локальному снимку.</summary>
+        /// <param name="path">Путь сохранения сцены в проекте. Для основной сцены также обновляется список сцен сборки.</param>
         public static void Build(string path)
         {
             if (EditorApplication.isPlaying || EditorSceneManager.GetActiveScene().isDirty)
@@ -64,6 +71,7 @@ namespace Workshop
             SceneView.lastActiveSceneView?.LookAt(new Vector3(0,1,0),camera.transform.rotation,8,true,true);
         }
 
+        /// <summary>Настраивает фоновое освещение, направленный свет, подсветку станка и пробу отражений для металла.</summary>
         static void SetLight()
         {
             RenderSettings.ambientMode=AmbientMode.Trilight;

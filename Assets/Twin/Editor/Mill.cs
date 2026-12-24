@@ -3,8 +3,13 @@ using static Workshop.Kit;
 
 namespace Workshop
 {
+    /// <summary>Создаёт в редакторе станок ЧПУ, очередь заготовок и две стадии обработки одной детали.</summary>
     public static class Mill
     {
+        /// <summary>
+        /// Собирает корпус и пульт, выделяет стол, каретку и шпиндель в подвижные группы.
+        /// Сохраняет в line ссылки на эти группы, индикаторы и надпись с номером инструмента.
+        /// </summary>
         public static void Build(Transform parent, Line line)
         {
             var m = Group(parent,"02 · CNC-001",Vector3.zero);
@@ -77,13 +82,7 @@ namespace Workshop
             Box(line.spindle,"Метка",new(0,.289f,-.425f),new(.068f,.093f,.012f),"Yellow",0);
         }
 
-        static void Blank(Transform parent)
-        {
-            Cyl(parent,"Заготовка",new(0,.105f,0),.62f,.21f,"Steel");
-            Cyl(parent,"Припуск",new(0,.108f,0),.625f,.098f,"Blue");
-            Cyl(parent,"Торец",new(0,.211f,0),.565f,.003f,"Iron");
-        }
-
+        /// <summary>Заполняет входную очередь и создаёт заготовку и фланец под общим родителем для смены вида в ходе обработки.</summary>
         public static void Parts(Transform root, Line line)
         {
             var parts=Group(root,"06 · Детали",Vector3.zero);
@@ -104,6 +103,14 @@ namespace Workshop
             Cyl(f,"Расточка",new(0,.211f,0),.212f,.003f,"Coal");
             for(int i=0;i<8;i++)
                 Cyl(f,"Сверление", Quaternion.Euler(0,i*45,0)*new Vector3(.242f,.137f,0),.064f,.004f,"Coal");
+        }
+
+        /// <summary>Собирает цилиндрическую заготовку с припуском и торцом относительно основания детали.</summary>
+        static void Blank(Transform parent)
+        {
+            Cyl(parent,"Заготовка",new(0,.105f,0),.62f,.21f,"Steel");
+            Cyl(parent,"Припуск",new(0,.108f,0),.625f,.098f,"Blue");
+            Cyl(parent,"Торец",new(0,.211f,0),.565f,.003f,"Iron");
         }
     }
 }

@@ -2,7 +2,10 @@ using UnityEngine;
 
 namespace Workshop
 {
-    // Расчёт станка по одному снимку. Не обращается к сети, панели или объектам сцены.
+    /// <summary>
+    /// Рассчитывает положение узлов ЧПУ, угол шпинделя и сигналы по показаниям станка.
+    /// Для ручного ввода и серверных данных использует одни и те же формулы.
+    /// </summary>
     internal sealed class CncLogic
     {
         public Vector3 TablePosition { get; private set; }
@@ -15,9 +18,11 @@ namespace Workshop
         public bool? Running { get; private set; }
         public bool LimitExceeded { get; private set; }
 
-        internal static float Ramp(float t, float start, float end) =>
-            Mathf.SmoothStep(0,1,Mathf.InverseLerp(start,end,t));
-
+        /// <summary>Обновляет состояние станка для текущего кадра. Результат читает <see cref="Line.Draw"/>.</summary>
+        /// <param name="data">Снимок осей, оборотов, инструмента и статуса станка.</param>
+        /// <param name="projection">При прямой проекции оси задают позу сразу, в цикле подвод согласован с роботами.</param>
+        /// <param name="t">Время от начала цикла в секундах. Определяет наклон стола и подвод инструмента.</param>
+        /// <param name="elapsed">Приращение времени в секундах для расчёта поворота шпинделя за кадр.</param>
         public void Evaluate(Machine data, bool projection, float t, float elapsed)
         {
             var a = data?.axes;
@@ -29,11 +34,13 @@ namespace Workshop
             LimitExceeded = a != null && (a.x.OutOfRange || a.y.OutOfRange || a.z.OutOfRange || a.a.OutOfRange || a.c.OutOfRange);
             Running = data?.Running;
             Tool = data?.tool_changer.current_tool;
+            // Один оборот в минуту соответствует 360 / 60 = 6 градусам в секунду.
             SpindleAngle = (SpindleAngle + elapsed * 6 * (data?.spindle.speed ?? 0)) % 360;
 
             // В цикле оба робота должны доставать до стола. Наклоняем его после отвода захвата.
             float tiltFactor = projection ? 1 : Ramp(t,6.8f,7.55f)-Ramp(t,12,13);
             float pitch = tilt * tiltFactor;
+            // Приподнимаем центр на вертикальную составляющую радиуса, чтобы край диска не уходил в станину.
             float lift = .8f*Mathf.Abs(Mathf.Sin(pitch*Mathf.Deg2Rad));
             TableOffset = projection ? new Vector3(1.16f*x,lift,.68f*y) : new Vector3(.8f*x,lift,.6f*y);
             TablePosition = new Vector3(0,1.02f,projection ? .32f : .1f) + TableOffset;
@@ -54,5 +61,9 @@ namespace Workshop
             CarriagePosition = Vector3.Lerp(parked,TablePosition+Vector3.up*height,approach);
             PartRotation = Quaternion.Euler(pitch,turn*Ramp(t,6.8f,7.6f),0);
         }
+
+        /// <summary>Плавно меняет долю движения от 0 до 1 между двумя моментами времени, сглаживая начало и конец.</summary>
+        internal static float Ramp(float t, float start, float end) =>
+            Mathf.SmoothStep(0,1,Mathf.InverseLerp(start,end,t));
     }
 }

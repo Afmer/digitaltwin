@@ -3,28 +3,10 @@ using static Workshop.Kit;
 
 namespace Workshop
 {
+    /// <summary>Создаёт транспорт участка: автоматическую тележку AGV и два рольганга с вращающимися роликами.</summary>
     public static class TransportBuilder
     {
-        static void Wheel(Transform flank, float x)
-        {
-            const float tyreRadius = .137f;
-            float axleY = Hall.DockSurface + tyreRadius;
-
-            void Disc(string name, float z, float diameter, float width, string material)
-            {
-                var part = Cyl(flank, name, new Vector3(x, axleY, z), diameter, width, material);
-                // У встроенной сетки цилиндра диаметр может отличаться от единицы.
-                float scale = diameter / part.GetComponent<MeshFilter>().sharedMesh.bounds.size.x;
-                part.localScale = new Vector3(scale, part.localScale.y, scale);
-                part.localRotation = Quaternion.Euler(90, 0, 0);
-            }
-
-            Disc("Tyre", -.49f, 2 * tyreRadius, .152f, "Coal");
-            Disc("Rim", -.568f, .174f, .016f, "Steel");
-            Disc("Hub", -.58f, .108f, .014f, "Iron");
-            Disc("Axle cap", -.59f, .049f, .008f, "Yellow");
-        }
-
+        /// <summary>Собирает корпус, колёса и грузовую площадку AGV. Возвращает корневой объект для перемещения всей тележки.</summary>
         public static Transform Cart(Transform parent)
         {
             var cart = Group(parent, "AGV", Vector3.zero);
@@ -68,6 +50,9 @@ namespace Workshop
             return cart;
         }
 
+        /// <summary>Строит рольганг и группирует ролики отдельно от рамы, чтобы линия могла вращать их при подаче детали.</summary>
+        /// <param name="parent">Группа транспортного оборудования.</param>
+        /// <param name="side">Отрицательное значение выбирает входной рольганг, положительное — выходной.</param>
         public static Transform Conveyor(Transform parent, int side)
         {
             float start = side < 0 ? -.42f : -2.45f;
@@ -136,6 +121,27 @@ namespace Workshop
                     .localRotation = Quaternion.Euler(90, 0, 0);
             Box(drive, "Belt guard", new Vector3(side * .159f, .046f, 0), new Vector3(.091f, .294f, .226f), "Orange");
             return frame;
+        }
+
+        /// <summary>Размещает колесо на борту тележки так, чтобы нижняя точка шины касалась поверхности стыковочной площадки.</summary>
+        static void Wheel(Transform flank, float x)
+        {
+            const float tyreRadius = .137f;
+            float axleY = Hall.DockSurface + tyreRadius;
+
+            // Строит соосную часть колеса и пересчитывает её диаметр в масштаб исходной сетки.
+            void Disc(string name, float z, float diameter, float width, string material)
+            {
+                var part = Cyl(flank, name, new Vector3(x, axleY, z), diameter, width, material);
+                float scale = diameter / part.GetComponent<MeshFilter>().sharedMesh.bounds.size.x;
+                part.localScale = new Vector3(scale, part.localScale.y, scale);
+                part.localRotation = Quaternion.Euler(90, 0, 0);
+            }
+
+            Disc("Tyre", -.49f, 2 * tyreRadius, .152f, "Coal");
+            Disc("Rim", -.568f, .174f, .016f, "Steel");
+            Disc("Hub", -.58f, .108f, .014f, "Iron");
+            Disc("Axle cap", -.59f, .049f, .008f, "Yellow");
         }
     }
 }

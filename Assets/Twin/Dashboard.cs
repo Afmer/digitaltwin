@@ -6,17 +6,17 @@ using static Workshop.Observer;
 
 namespace Workshop
 {
-    // Панель оператора отрисовываем в логических пикселях экрана независимо от модельного времени.
+    /// <summary>
+    /// Отображает пульт оператора средствами IMGUI. Показывает телеметрию, принимает ручные
+    /// параметры и передаёт команды управления циклом и камерой соответствующим компонентам.
+    /// </summary>
     public sealed class Dashboard : MonoBehaviour
     {
         public Observer observer;
         public Font regular, medium;
-        Line line => observer.line;
-        CncFeed feed => line.feed;
+
         readonly List<GUIContent> labels = new(80);
         readonly Dictionary<(int, bool, TextAnchor, Color), GUIStyle> styles = new();
-        int nextLabel;
-        float width, height, edge;
         readonly Color navy = Rgb(0x101D2B), deep = Rgb(0x0B1622), slate = Rgb(0x1C3043),
             border = Rgb(0x2A4053), white = Rgb(0xF0F6FC), grey = Rgb(0xBDCDDB),
             mint = Rgb(0x3DE2C1), gold = Rgb(0xFFBB55), green = Rgb(0x193F41);
@@ -25,16 +25,90 @@ namespace Workshop
         readonly string[] speedLabels = { "1×", "2×", "4×" };
         readonly string[] axisNames = { "X", "Y", "Z", "A", "C" };
         readonly string[] positions = new string[5], ranges = new string[5];
+        int nextLabel;
+        float width, height, edge;
         Machine displayed;
         string problem, status, rpm, tool, stamp, counter, period, clock, stock;
         int attempts = -1, successes = -1, tenth = -1, count = -1;
         float interval = -1;
+        GUIStyle numeric, thumb;
+        string editing, draft, rangeHint, tableReadout;
+        Vector2Int lastOffset;
+        bool invalid;
+
+        Line line => observer.line;
+        CncFeed feed => line.feed;
+
+        /// <summary>Преобразует код цвета вида 0xRRGGBB в непрозрачный цвет Unity.</summary>
         static Color Rgb(int rgb) => new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
+
+        /// <summary>Форматирует число с точкой и максимум двумя дробными знаками независимо от языка системы.</summary>
         static string Number(double n) => n.ToString("0.##",CultureInfo.InvariantCulture);
 
+        /// <summary>При перерисовке заполняет прямоугольник заданным цветом и при необходимости скругляет углы.</summary>
+        static void Fill(float x,float y,float w,float h,Color c,float radius=0)
+        {
+            if (Event.current.type == EventType.Repaint && w>0)
+                GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,c,0,radius);
+        }
+
+        /// <summary>Отключает автоматическую компоновку: пульт сам рассчитывает размеры и положение элементов.</summary>
         void Awake() => useGUILayout = false;
 
-        // После успешного опроса снимок меняется целиком. Форматируем его один раз, а не при каждом событии IMGUI.
+        /// <summary>Обрабатывает события IMGUI в масштабе окна и выбирает панель телеметрии или ручного ввода.</summary>
+        void OnGUI()
+        {
+            if(observer.Clean || observer.Scale<=0 || Event.current.type==EventType.Layout) return;
+            nextLabel=0;
+            float scale=observer.Scale;
+            width=Screen.width/scale;
+            height=Screen.height/scale;
+            edge=width-Rail;
+            var matrix=GUI.matrix;
+            GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
+            TopBar();
+            RefreshText();
+            if(line.Manual) ManualPanel();
+            else
+            {
+                Telemetry();
+                Transport();
+            }
+            GUI.matrix=matrix;
+        }
+
+        /// <summary>Рисует вкладки видов, переключает камеру и показывает источник показаний и время последнего опроса.</summary>
+        void TopBar()
+        {
+            Fill(0,0,width,Header,deep);
+            Fill(0,Header-1,width,1,border);
+            // Три ребра станка разной высоты образуют эмблему цеха.
+            for(int i=0;i<3;i++) Fill(23+10*i,29-5*i,7,17+5*i,mint,2);
+            Write(65,7,306,30,"Участок 01",22,white,true);
+            Write(66,34,308,22,"МЕХАНИЧЕСКАЯ ОБРАБОТКА",12,grey,true);
+            float x=edge-564;
+            for(int i=0;i<views.Length;i++)
+            {
+                float w=i==4?141:i==2?115:88;
+                if(Button(x,15,w,37,views[i],observer.View==i)) observer.Select(i);
+                x+=w+6;
+            }
+            Fill(edge,0,1,Header,border);
+            Write(edge+22,10,265,23,"ИСТОЧНИК ДАННЫХ",12,grey,true);
+            if(line.Manual)
+            {
+                Write(edge+22,30,276,24,"●  Ручной ввод",17,gold,true);
+                return;
+            }
+            var live = feed.Online;
+            string source = live ? "Сервер" : feed.Busy && feed.Attempts==1 ? "Запрос…" :
+                feed.HasLiveData ? "Кэш" : feed.Data!=null ? "Снимок" : "Нет данных";
+            Fill(edge+22,41,9,9,live?mint:gold,5);
+            Write(edge+39,30,125,30,source,17,live?mint:gold,true);
+            Right(edge+145,30,153,30,feed.LastPoll,16,white);
+        }
+
+        /// <summary>Готовит подписи осей, предупреждений и счётчиков только при изменении снимка или отображаемых значений.</summary>
         void RefreshText()
         {
             var m = line.Manual ? null : line.Source.Data;
@@ -82,12 +156,7 @@ namespace Workshop
             }
         }
 
-        static void Fill(float x,float y,float w,float h,Color c,float radius=0)
-        {
-            if (Event.current.type == EventType.Repaint && w>0)
-                GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,c,0,radius);
-        }
-
+        /// <summary>Рисует текст в границах поля, повторно используя подготовленные стили и объекты подписей.</summary>
         void Write(float x,float y,float w,float h,string s,int size,Color c,bool bold=false,TextAnchor anchor=TextAnchor.MiddleLeft)
         {
             if(Event.current.type != EventType.Repaint) return;
@@ -108,10 +177,16 @@ namespace Workshop
             }
             style.Draw(new Rect(x,y,w,h),label,false,false,false,false);
         }
+
+        /// <summary>Выводит подпись по центру кнопки или индикатора.</summary>
         void Center(float x,float y,float w,float h,string s,int size,Color c)
             => Write(x,y,w,h,s,size,c,true,TextAnchor.MiddleCenter);
+
+        /// <summary>Выравнивает значения по правому краю, чтобы разряды чисел оставались в одной колонке.</summary>
         void Right(float x,float y,float w,float h,string s,int size,Color c)
             => Write(x,y,w,h,s,size,c,true,TextAnchor.MiddleRight);
+
+        /// <summary>Оформляет кнопку с учётом выбора и наведения. Возвращает true при нажатии, а не пока кнопка выделена.</summary>
         bool Button(float x,float y,float w,float h,string s,bool active=false,int size=15)
         {
             var r=new Rect(x,y,w,h);
@@ -121,62 +196,7 @@ namespace Workshop
             return GUI.Button(r,GUIContent.none,GUIStyle.none);
         }
 
-        void OnGUI()
-        {
-            if(observer.Clean || observer.Scale<=0 || Event.current.type==EventType.Layout) return;
-            nextLabel=0;
-            float scale=observer.Scale;
-            width=Screen.width/scale;
-            height=Screen.height/scale;
-            edge=width-Rail;
-            var matrix=GUI.matrix;
-            GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
-            TopBar();
-            RefreshText();
-            if(line.Manual) ManualPanel();
-            else
-            {
-                Telemetry();
-                Transport();
-            }
-            GUI.matrix=matrix;
-        }
-
-        void TopBar()
-        {
-            Fill(0,0,width,Header,deep);
-            Fill(0,Header-1,width,1,border);
-            // Три ребра станка разной высоты образуют эмблему цеха.
-            for(int i=0;i<3;i++) Fill(23+10*i,29-5*i,7,17+5*i,mint,2);
-            Write(65,7,306,30,"Участок 01",22,white,true);
-            Write(66,34,308,22,"МЕХАНИЧЕСКАЯ ОБРАБОТКА",12,grey,true);
-            float x=edge-564;
-            for(int i=0;i<views.Length;i++)
-            {
-                float w=i==4?141:i==2?115:88;
-                if(Button(x,15,w,37,views[i],observer.View==i)) observer.Select(i);
-                x+=w+6;
-            }
-            Fill(edge,0,1,Header,border);
-            Write(edge+22,10,265,23,"ИСТОЧНИК ДАННЫХ",12,grey,true);
-            if(line.Manual)
-            {
-                Write(edge+22,30,276,24,"●  Ручной ввод",17,gold,true);
-                return;
-            }
-            var live = feed.Online;
-            string source = live ? "Сервер" : feed.Busy && feed.Attempts==1 ? "Запрос…" :
-                feed.HasLiveData ? "Кэш" : feed.Data!=null ? "Снимок" : "Нет данных";
-            Fill(edge+22,41,9,9,live?mint:gold,5);
-            Write(edge+39,30,125,30,source,17,live?mint:gold,true);
-            Right(edge+145,30,153,30,feed.LastPoll,16,white);
-        }
-
-        GUIStyle numeric, thumb;
-        string editing, draft, rangeHint, tableReadout;
-        Vector2Int lastOffset;
-        bool invalid;
-
+        /// <summary>Снимает фокус с числового поля и возвращает камере обработку горячих клавиш.</summary>
         void EndEdit()
         {
             GUI.FocusControl(null);
@@ -184,6 +204,17 @@ namespace Workshop
             observer.EditingNumber=false;
         }
 
+        /// <summary>
+        /// Связывает поле ввода и ползунок одного параметра. Принимает точку или запятую,
+        /// проверяет диапазон и при ошибке оставляет последнее допустимое значение.
+        /// </summary>
+        /// <param name="y">Высота верхней границы строки от края пульта в логических пикселях.</param>
+        /// <param name="label">Подпись параметра и идентификатор редактируемого поля.</param>
+        /// <param name="unit">Единица измерения для подписи и подсказки.</param>
+        /// <param name="value">Текущее значение параметра.</param>
+        /// <param name="min">Нижняя допустимая граница.</param>
+        /// <param name="max">Верхняя допустимая граница.</param>
+        /// <param name="integer">Требовать целое число для оборотов или номера инструмента.</param>
         float Setting(float y, string label, string unit, float value, float min, float max, bool integer=false)
         {
             float x=edge+22;
@@ -225,6 +256,7 @@ namespace Workshop
             return value;
         }
 
+        /// <summary>Записывает ввод оператора в ручной источник и обрабатывает выбор режима, сброс и загрузку примера.</summary>
         void ManualPanel()
         {
             if(numeric==null)
@@ -257,6 +289,7 @@ namespace Workshop
             invalid=false;
             var m=line.Controls.Data;
             var a=m.axes;
+            // Берём пределы из описания оси и записываем результат ввода в ту же ось.
             void AxisSetting(float y,string label,Axis axis)
             {
                 axis.current_position=Setting(y,label,axis.units=="mm"?"мм":"°",(float)axis.current_position,
@@ -288,6 +321,7 @@ namespace Workshop
             Transport();
         }
 
+        /// <summary>Показывает фактическое смещение стола от центра модели в миллиметрах по ширине и глубине.</summary>
         void TableReadout(float y)
         {
             var delta=line.TableOffset;
@@ -300,6 +334,7 @@ namespace Workshop
             Write(24,y+48,490,28,tableReadout,16,white,true);
         }
 
+        /// <summary>Выводит последний снимок, состояние связи и ошибки осей. Здесь оператор запрашивает обновление или включает проекцию.</summary>
         void Telemetry()
         {
             float x=edge+22;
@@ -349,6 +384,7 @@ namespace Workshop
             }
         }
 
+        /// <summary>Выводит исходную координату и пределы оси. Длину шкалы ограничивает ходом, а превышение выделяет цветом.</summary>
         void AxisRow(float x,float y,int index,Axis axis)
         {
             var ink=axis.OutOfRange?gold:mint;
@@ -360,6 +396,7 @@ namespace Workshop
             Fill(x,y+29,276*axis.Normalized,4,ink,2);
         }
 
+        /// <summary>Строит нижнюю панель: управление циклом и счётчик склада либо смещение стола и возврат из проекции.</summary>
         void Transport()
         {
             float y=height-Bottom;

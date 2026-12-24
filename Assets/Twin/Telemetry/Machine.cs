@@ -4,6 +4,7 @@ using System.Text.Json;
 
 namespace Workshop
 {
+    /// <summary>Объединяет показания одного станка в снимок, который используют расчёт ЧПУ и пульт оператора.</summary>
     [Serializable]
     public sealed class Machine
     {
@@ -13,15 +14,18 @@ namespace Workshop
         public ToolChanger tool_changer;
         public WorkpieceZero workpiece_zero;
         public string timestamp, status;
+        /// <summary>Определяет зелёный сигнал по статусу станка независимо от скорости шпинделя.</summary>
         public bool Running => string.Equals(status, "running", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Группирует три линейные оси X, Y, Z и две угловые оси стола: наклон A и поворот C.</summary>
     [Serializable]
     public sealed class Axes
     {
         public Axis x, y, z, a, c;
     }
 
+    /// <summary>Хранит исходную координату, пределы и единицы одной оси. Для движения вычисляет ограниченные значения.</summary>
     [Serializable]
     public sealed class Axis
     {
@@ -29,13 +33,18 @@ namespace Workshop
         public double min_position, max_position, current_position;
         public string units;
 
+        /// <summary>Показывает, выходит ли исходная координата за допустимые пределы станка.</summary>
         public bool OutOfRange => current_position < min_position || current_position > max_position;
 
+        /// <summary>Переводит координату в долю хода от 0 до 1, сохраняя исходное число для диагностики.</summary>
         public float Normalized => max_position <= min_position ? 0f :
             (float)Math.Clamp((current_position - min_position) / (max_position - min_position), 0d, 1d);
+
+        /// <summary>Ограничивает угловую координату пределами оси и отбрасывает полные обороты, сохраняя знак.</summary>
         public float Angle => (float)(Math.Clamp(current_position, min_position, max_position) % 360);
     }
 
+    /// <summary>Описывает положение и скорость шпинделя. Для приращения угла модель использует обороты в минуту.</summary>
     [Serializable]
     public sealed class Spindle
     {
@@ -43,6 +52,7 @@ namespace Workshop
         public string units;
     }
 
+    /// <summary>Хранит номер установленного инструмента и состояние механизма смены для отображения на пульте.</summary>
     [Serializable]
     public sealed class ToolChanger
     {
@@ -50,14 +60,17 @@ namespace Workshop
         public string position;
     }
 
+    /// <summary>Сохраняет координаты нулевой точки детали из JSON. Учебная траектория задаётся в координатах сцены.</summary>
     [Serializable]
     public sealed class WorkpieceZero
     {
         public float x, y, z;
     }
 
+    /// <summary>Проверяет структуру и значения входного JSON перед передачей снимка в модель.</summary>
     internal static class MachineJson
     {
+        /// <summary>Разбирает обязательные поля станка. При ошибке возвращает false и оставляет machine равным null.</summary>
         public static bool TryParse(string json, out Machine machine)
         {
             machine = null;
@@ -115,6 +128,7 @@ namespace Workshop
             }
         }
 
+        /// <summary>Проверяет порядок пределов и единицы оси. Выход текущего значения за пределы сохраняет для индикации.</summary>
         private static Axis ReadAxis(JsonElement axes, string name)
         {
             var element = axes.GetProperty(name);
@@ -130,6 +144,7 @@ namespace Workshop
             return axis;
         }
 
+        /// <summary>Читает координату с двойной точностью и отклоняет числа, выходящие за диапазон float в Unity.</summary>
         private static double Coordinate(JsonElement element, string name)
         {
             double value = element.GetProperty(name).GetDouble();
@@ -137,6 +152,7 @@ namespace Workshop
             return value;
         }
 
+        /// <summary>Читает конечное число для параметров шпинделя или нулевой точки детали.</summary>
         private static float Number(JsonElement element, string name)
         {
             float value = element.GetProperty(name).GetSingle();
@@ -144,6 +160,7 @@ namespace Workshop
             return value;
         }
 
+        /// <summary>Извлекает обязательную строку и отклоняет пустые значения и строки из одних пробелов.</summary>
         private static string Text(JsonElement element, string name)
         {
             string value = element.GetProperty(name).GetString();

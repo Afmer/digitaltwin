@@ -1,10 +1,10 @@
 namespace Workshop
 {
-    // Собственный набор координат стенда. Не изменяет снимок CncFeed и не зависит от сети.
+    /// <summary>Хранит параметры ручного пульта отдельно от серверного снимка и передаёт их в общий расчёт ЧПУ.</summary>
     public sealed class ManualCnc : ICncSource
     {
-        static Axis Travel(double min, double max, string unit) =>
-            new() { min_position = min, max_position = max, units = unit };
+        /// <summary>При создании источника устанавливает те же значения, что и кнопка «Сбросить».</summary>
+        public ManualCnc() => Reset();
 
         public Machine Data { get; } = new()
         {
@@ -17,8 +17,7 @@ namespace Workshop
             tool_changer = new ToolChanger { position = "ready" }
         };
 
-        public ManualCnc() => Reset();
-
+        /// <summary>Возвращает стол в центр, убирает наклон и поворот, останавливает шпиндель и выбирает T05.</summary>
         public void Reset()
         {
             var a = Data.axes;
@@ -31,6 +30,7 @@ namespace Workshop
             Data.status = "running";
         }
 
+        /// <summary>Задаёт пример для демонстрации: смещённый стол, наклон 15°, поворот 60°, 45 об/мин и инструмент T07.</summary>
         public void Example()
         {
             var a = Data.axes;
@@ -43,5 +43,9 @@ namespace Workshop
             Data.tool_changer.current_tool = 7;
             Data.status = "running";
         }
+
+        /// <summary>Создаёт ось с пределами хода и единицей измерения для поля ввода и ползунка.</summary>
+        static Axis Travel(double min, double max, string unit) =>
+            new() { min_position = min, max_position = max, units = unit };
     }
 }

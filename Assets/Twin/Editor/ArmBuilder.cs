@@ -3,8 +3,12 @@ using static Workshop.Kit;
 
 namespace Workshop
 {
+    /// <summary>Строит иерархию манипулятора так, чтобы поворот одного шарнира перемещал все последующие звенья.</summary>
     public static class ArmBuilder
     {
+        /// <summary>Создаёт манипулятор и возвращает компонент управления со ссылками на шарниры и губки.</summary>
+        /// <param name="parent">Общая группа манипуляторов в сцене.</param>
+        /// <param name="side">Отрицательное значение размещает загрузчик слева, положительное — разгрузчик справа.</param>
         public static RobotArm Build(Transform parent, int side)
         {
             var root = Group(parent, side < 0 ? "Left robot" : "Right robot", new Vector3(side * 2.28f, 0, -.92f));
@@ -25,12 +29,13 @@ namespace Workshop
             return arm;
         }
 
+        /// <summary>Поворачивает цилиндр вдоль локальной оси X для построения поперечных осей и крышек шарнира.</summary>
         static void Axle(Transform parent, string name, Vector3 p, float diameter, float width, string material)
         {
             Cyl(parent, name, p, diameter, width, material).localRotation = Quaternion.Euler(0, 0, 90);
         }
 
-        // С обеих сторон шарнира размещаем штампованную крышку, утопленный редуктор и болты по окружности.
+        /// <summary>Создаёт корпус шарнира, с обеих сторон ставит крышки редуктора и распределяет крепёж по окружности.</summary>
         static void Joint(Transform pivot, float diameter, float width, int boltCount)
         {
             Axle(pivot, "Casting", Vector3.zero, diameter, width, "Orange");
@@ -53,6 +58,7 @@ namespace Workshop
             }
         }
 
+        /// <summary>Крепит фундамент к неподвижному основанию, а опоры плеча — к поворотной платформе.</summary>
         static void Pedestal(Transform root, Transform turret)
         {
             Cyl(root, "Foundation", Vector3.up * .05f, 1.04f, .1f, "Coal");
@@ -76,6 +82,7 @@ namespace Workshop
             }
         }
 
+        /// <summary>Собирает первое звено от плечевого шарнира до локтя вместе с корпусом привода.</summary>
         static void UpperArm(Transform upper)
         {
             Joint(upper, .622f, .73f, 8);
@@ -102,6 +109,7 @@ namespace Workshop
             Box(upper, "Transmission", new(0, 1.426f, -.217f), new(.258f, .206f, .316f), "Orange", .058f);
         }
 
+        /// <summary>Собирает предплечье между локтем и запястьем, включая привод и кабельный жгут.</summary>
         static void Forearm(Transform forearm)
         {
             Joint(forearm, .518f, .508f, 6);
@@ -133,6 +141,7 @@ namespace Workshop
             Box(cable, "Clamp", new(0, .904f, -.206f), new(.112f, .055f, .135f), "Orange", .019f);
         }
 
+        /// <summary>Размещает шарнир на запястье, а механизм захвата и направляющую губок — на держателе инструмента.</summary>
         static void Gripper(Transform wrist, Transform tool)
         {
             Joint(wrist, .343f, .302f, 4);
@@ -150,6 +159,7 @@ namespace Workshop
             }
         }
 
+        /// <summary>Создаёт левую или правую губку и возвращает её подвижную группу для управления раскрытием захвата.</summary>
         static Transform Jaw(Transform tool, int s)
         {
             var jaw = Group(tool, s < 0 ? "Left finger" : "Right finger", Vector3.zero);

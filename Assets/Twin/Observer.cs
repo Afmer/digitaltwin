@@ -4,40 +4,31 @@ using UnityEngine.Rendering.Universal;
 
 namespace Workshop
 {
+    /// <summary>Управляет камерой участка, переключением видов и горячими клавишами оператора.</summary>
     [RequireComponent(typeof(Camera))]
     public sealed class Observer : MonoBehaviour
     {
+        public const int Rail = 320, Header = 68, Bottom = 102;
+
         public Line line;
+        float yaw, pitch, zoom;
+        Vector3 eye;
+        int previousFrameRate;
+
         public int View { get; private set; }
         public bool Clean { get; private set; }
         public bool EditingNumber { get; set; }
         public bool CloseUp { get; private set; }
         public Camera Lens { get; private set; }
+
+        /// <summary>Масштабирует пульт размером 1200 × 800 так, чтобы он помещался в окно по обеим осям.</summary>
         public float Scale => Mathf.Min(Screen.height/800f,Screen.width/1200f);
-        public const int Rail = 320, Header = 68, Bottom = 102;
-        float yaw, pitch, zoom;
-        Vector3 eye;
-        int previousFrameRate;
 
-        void OnEnable()
-        {
-            previousFrameRate=Application.targetFrameRate;
-            if(previousFrameRate < 0 && QualitySettings.vSyncCount == 0)
-            {
-                int refresh=Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
-                Application.targetFrameRate=refresh > 0 ? refresh : 60;
-            }
-        }
+        /// <summary>Для ручного пульта без приближения использует тот же ракурс, что и для обзора участка.</summary>
+        int CameraView => View == 4 && !CloseUp ? 0 : View;
 
-        void OnDisable() => Application.targetFrameRate=previousFrameRate;
-
-        void Awake()
-        {
-            Select(0);
-            // Материалы цеха не используют текстуру непрозрачных объектов сцены.
-            Lens.GetUniversalAdditionalCameraData().requiresColorTexture = false;
-        }
-
+        /// <summary>Выбирает вкладку и соответствующий источник данных, завершает ввод числа и устанавливает начальный ракурс.</summary>
+        /// <param name="view">Индекс вкладки: 0 — обзор, 1 — станок, 2 — тележка, 3 — обход, 4 — ручной пульт.</param>
         public void Select(int view)
         {
             line.SetManual(view == 4);
@@ -48,6 +39,7 @@ namespace Workshop
             SetCloseUp(view == 4 && line.Projection);
         }
 
+        /// <summary>Настраивает исходные углы и масштаб вида. В ручной вкладке позволяет приблизить станок без смены источника.</summary>
         public void SetCloseUp(bool value)
         {
             CloseUp = value;
@@ -59,6 +51,26 @@ namespace Workshop
             Frame();
         }
 
+        /// <summary>Начинает показ с общего вида и отключает ненужное копирование цвета сцены в отдельную текстуру.</summary>
+        void Awake()
+        {
+            Select(0);
+            // Материалы цеха не используют текстуру непрозрачных объектов сцены.
+            Lens.GetUniversalAdditionalCameraData().requiresColorTexture = false;
+        }
+
+        /// <summary>Если ограничение кадров и вертикальная синхронизация отключены, выбирает частоту обновления экрана.</summary>
+        void OnEnable()
+        {
+            previousFrameRate=Application.targetFrameRate;
+            if(previousFrameRate < 0 && QualitySettings.vSyncCount == 0)
+            {
+                int refresh=Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
+                Application.targetFrameRate=refresh > 0 ? refresh : 60;
+            }
+        }
+
+        /// <summary>После перемещения оборудования обрабатывает клавиатуру и мышь и обновляет камеру по текущей позиции цели.</summary>
         void LateUpdate()
         {
             if (!Application.isFocused) { Frame(); return; }
@@ -97,8 +109,10 @@ namespace Workshop
             Frame();
         }
 
-        int CameraView => View == 4 && !CloseUp ? 0 : View;
+        /// <summary>Возвращает ограничение частоты кадров, действовавшее до включения камеры.</summary>
+        void OnDisable() => Application.targetFrameRate=previousFrameRate;
 
+        /// <summary>Отводит место под пульт и размещает камеру относительно цели или в точке наблюдателя при обходе.</summary>
         void Frame()
         {
             if(Application.isPlaying && Screen.height > 0 && Screen.width > 0)
