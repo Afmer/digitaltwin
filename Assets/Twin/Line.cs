@@ -37,6 +37,7 @@ namespace Workshop
         readonly List<Mesh> combined = new();
         readonly CncLogic cnc = new();
         ICncSource source;
+        Axes serverPose;
         float pending;
         float lastAdvance = -1, lastTake = -1, lastDeliveryTime = -1;
         int? lastTool;
@@ -56,6 +57,8 @@ namespace Workshop
 
         /// <summary>Показывает, поступают ли данные с ручного пульта.</summary>
         public bool Manual => Source == Controls;
+        /// <summary>Красный сигнал из JSON блокирует движение независимо от ручной паузы.</summary>
+        public bool StoppedByCnc => !Manual && Source?.Data?.Running == false;
         public bool Projection { get; private set; }
         public ManualCnc Controls { get; } = new();
         public int Stage { get; private set; }
@@ -92,7 +95,11 @@ namespace Workshop
             float t = Seconds;
             Stage = 0;
             while (Stage+1 < Stages.Length && t >= StartTimes[Stage+1]) Stage++;
-            cnc.Evaluate(data, Projection, t, elapsed);
+            // Каждый ответ сервера — новый снимок. На красный удерживаем оси,
+            // но продолжаем показывать актуальные сигналы и номер инструмента.
+            if(!Manual && (serverPose == null || data?.Running == true))
+                serverPose = data?.axes;
+            cnc.Evaluate(data, Manual ? data?.axes : serverPose, Projection, t, elapsed);
             var warning = cnc.LimitExceeded ? amber : off;
             var status = cnc.Running switch { true => green, false => red, null => off };
             if(limit.sharedMaterial != warning) limit.sharedMaterial = warning;
@@ -246,8 +253,9 @@ namespace Workshop
         /// </summary>
         void Update()
         {
-            float elapsed = Projection ? Time.deltaTime : 0;
-            if (!Projection && !Paused)
+            bool stopped = StoppedByCnc;
+            float elapsed = Projection && !stopped ? Time.deltaTime : 0;
+            if (!Projection && !Paused && !stopped)
             {
                 // Если кадр затянулся, распределяем задержку по следующим кадрам без потери модельного времени.
                 float dt = Time.deltaTime;

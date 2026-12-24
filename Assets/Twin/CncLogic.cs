@@ -20,20 +20,21 @@ namespace Workshop
 
         /// <summary>Обновляет состояние станка для текущего кадра. Результат читает <see cref="Line.Draw"/>.</summary>
         /// <param name="data">Снимок осей, оборотов, инструмента и статуса станка.</param>
+        /// <param name="pose">Оси для расчёта движения. При остановке линии сохраняют последнюю позу.</param>
         /// <param name="projection">При прямой проекции оси задают позу сразу, в цикле подвод согласован с роботами.</param>
         /// <param name="t">Время от начала цикла в секундах. Определяет наклон стола и подвод инструмента.</param>
         /// <param name="elapsed">Приращение времени в секундах для расчёта поворота шпинделя за кадр.</param>
-        public void Evaluate(Machine data, bool projection, float t, float elapsed)
+        public void Evaluate(Machine data, Axes pose, bool projection, float t, float elapsed)
         {
             var a = data?.axes;
-            float x = (a?.x.Normalized ?? .5f) - .5f;
-            float y = (a?.y.Normalized ?? .5f) - .5f;
-            float z = a?.z.Normalized ?? 1;
-            float turn = a?.c.Angle ?? 0;
-            float tilt = Mathf.Clamp(a?.a.Angle ?? 0,-25,25);
             LimitExceeded = a != null && (a.x.OutOfRange || a.y.OutOfRange || a.z.OutOfRange || a.a.OutOfRange || a.c.OutOfRange);
             Running = data?.Running;
             Tool = data?.tool_changer.current_tool;
+            float x = (pose?.x.Normalized ?? .5f) - .5f;
+            float y = (pose?.y.Normalized ?? .5f) - .5f;
+            float z = pose?.z.Normalized ?? 1;
+            float turn = pose?.c.Angle ?? 0;
+            float tilt = Mathf.Clamp(pose?.a.Angle ?? 0,-25,25);
             // Один оборот в минуту соответствует 360 / 60 = 6 градусам в секунду.
             SpindleAngle = (SpindleAngle + elapsed * 6 * (data?.spindle.speed ?? 0)) % 360;
 

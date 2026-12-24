@@ -417,6 +417,8 @@ namespace Workshop
         void Transport()
         {
             float y=height-Bottom;
+            bool stopped=line.StoppedByCnc;
+            Color stopColor=Rgb(0xFF8278);
             Fill(0,y,edge,Bottom,deep);
             Fill(0,y,edge,1,border);
             if(!line.Manual)
@@ -430,7 +432,9 @@ namespace Workshop
             }
             if(line.Projection)
             {
-                Write(24,y+15,490,32,line.Manual?"Ручной режим  /  Только ЧПУ":"Проекция ЧПУ  /  Цикл приостановлен",19,mint,true);
+                string title=stopped?"Проекция ЧПУ  /  Стоп по сигналу станка":
+                    line.Manual?"Ручной режим  /  Только ЧПУ":"Проекция ЧПУ  /  Цикл приостановлен";
+                Write(24,y+15,490,32,title,19,stopped?stopColor:mint,true);
                 TableReadout(y);
                 if(Button(edge-209,y+30,183,42,"К симуляции",true))
                 {
@@ -454,7 +458,9 @@ namespace Workshop
             for(int i=0;i<3;i++)
                 if(Button(89+i*51,y+58,46,23,speedLabels[i],line.Speed==speeds[i],13)) line.SetSpeed(speeds[i]);
             float x=266, space=edge-x-167;
-            Write(x,y+13,space-103,26,line.Paused?"ПАУЗА":line.Manual?"ЦИКЛ  /  РУЧНЫЕ ПАРАМЕТРЫ":"УЧЕБНЫЙ ЦИКЛ",12,grey,true);
+            string cycle=stopped ? (line.Paused?"СТОП ЧПУ  /  ПАУЗА":"СТОП ПО СИГНАЛУ ЧПУ") :
+                line.Paused?"ПАУЗА":line.Manual?"ЦИКЛ  /  РУЧНЫЕ ПАРАМЕТРЫ":"УЧЕБНЫЙ ЦИКЛ";
+            Write(x,y+13,space-103,26,cycle,12,stopped?stopColor:grey,true);
             Right(x+space-103,y+13,103,26,clock,14,white);
             for(int i=0;i<Line.Stages.Length;i++)
             {
