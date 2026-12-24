@@ -20,6 +20,7 @@ namespace Workshop
         public bool EditingNumber { get; set; }
         public bool CloseUp { get; private set; }
         public Camera Lens { get; private set; }
+        public Transform Worker { get; private set; }
 
         /// <summary>Масштабирует пульт размером 1200 × 800 так, чтобы он помещался в окно по обеим осям.</summary>
         public float Scale => Mathf.Min(Screen.height/800f,Screen.width/1200f);
@@ -42,12 +43,24 @@ namespace Workshop
         /// <summary>Настраивает исходные углы и масштаб вида. В ручной вкладке позволяет приблизить станок без смены источника.</summary>
         public void SetCloseUp(bool value)
         {
+            Worker = null;
             CloseUp = value;
             int view = CameraView;
             zoom = 1;
             yaw = view switch { 0 => -21, 1 or 4 => -12, 2 => -28, _ => 0 };
             pitch = view switch { 0 => 32, 1 => 16, 2 => 31, 4 => 20, _ => 2 };
             eye = new Vector3(0,1.67f,-5.35f);
+            Frame();
+        }
+
+        /// <summary>Показывает работницу с прохода, сохраняя источник показаний.</summary>
+        public void FollowWorker(Transform worker,float angle,float elevation)
+        {
+            if(View==3) Select(0);
+            Worker=worker;
+            yaw=angle;
+            pitch=elevation;
+            zoom=1;
             Frame();
         }
 
@@ -122,6 +135,12 @@ namespace Workshop
                 if(Lens.rect != viewport) Lens.rect=viewport;
             }
             var rot = Quaternion.Euler(pitch,yaw,0);
+            if(Worker)
+            {
+                Lens.orthographicSize=Mathf.Max(1.19f,1.42f/Lens.aspect)*zoom;
+                transform.SetPositionAndRotation(Worker.position+Vector3.up*.965f-rot*Vector3.forward*5.2f,rot);
+                return;
+            }
             if(View == 3)
             {
                 Lens.fieldOfView = 62*zoom;

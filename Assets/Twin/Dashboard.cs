@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using static Workshop.Observer;
 
 namespace Workshop
@@ -36,6 +37,7 @@ namespace Workshop
         Vector2Int lastOffset;
         bool invalid;
 
+        Crew crew;
         Line line => observer.line;
         CncFeed feed => line.feed;
 
@@ -54,6 +56,14 @@ namespace Workshop
 
         /// <summary>Отключает автоматическую компоновку: пульт сам рассчитывает размеры и положение элементов.</summary>
         void Awake() => useGUILayout = false;
+
+        void Start() => crew=Crew.Create(line);
+
+        void Update()
+        {
+            if(Application.isFocused && !observer.EditingNumber && Keyboard.current?.digit6Key.wasPressedThisFrame==true)
+                crew.ShowNext(observer);
+        }
 
         /// <summary>Обрабатывает события IMGUI в масштабе окна и выбирает панель телеметрии или ручного ввода.</summary>
         void OnGUI()
@@ -84,13 +94,20 @@ namespace Workshop
             Fill(0,Header-1,width,1,border);
             // Три ребра станка разной высоты образуют эмблему цеха.
             for(int i=0;i<3;i++) Fill(23+10*i,29-5*i,7,17+5*i,mint,2);
-            Write(65,7,306,30,"Участок 01",22,white,true);
-            Write(66,34,308,22,"МЕХАНИЧЕСКАЯ ОБРАБОТКА",12,grey,true);
             float x=edge-564;
+            bool compact=x<369;
+            if(observer.Worker) Write(65,compact?18:7,x-183,30,observer.Worker.name,compact?15:19,white,true);
+            else Write(65,compact?18:7,135,30,"Участок 01",22,white,true);
+            if(!compact) Write(66,34,242,22,"МЕХАНИЧЕСКАЯ ОБРАБОТКА",12,grey,true);
+            if(crew && Button(x-115,15,101,37,"Персонал",crew.gameObject.activeSelf))
+            {
+                if(observer.Worker) observer.SetCloseUp(false);
+                crew.gameObject.SetActive(!crew.gameObject.activeSelf);
+            }
             for(int i=0;i<views.Length;i++)
             {
                 float w=i==4?141:i==2?115:88;
-                if(Button(x,15,w,37,views[i],observer.View==i)) observer.Select(i);
+                if(Button(x,15,w,37,views[i],!observer.Worker && observer.View==i)) observer.Select(i);
                 x+=w+6;
             }
             Fill(edge,0,1,Header,border);
@@ -407,6 +424,9 @@ namespace Workshop
                 string help=observer.View==3?"WASD   Перемещение     ПКМ   Осмотр     Tab   Скрыть":"ПКМ   Поворот     Колесо   Масштаб     Tab   Скрыть";
                 Fill(17,y-43,347,30,new Color(.034f,.09f,.14f,.84f),6);
                 Center(17,y-43,347,30,help,13,white);
+                if(crew && crew.gameObject.activeSelf &&
+                    Button(372,y-43,155,30,observer.Worker?"Следующая   [6]":"Смена крупно   [6]",observer.Worker,13))
+                    crew.ShowNext(observer);
             }
             if(line.Projection)
             {
